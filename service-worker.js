@@ -1,4 +1,4 @@
-const CACHE_VERSION = '2.40.1';
+const CACHE_VERSION = '2.40.2';
 const CACHE_NAME = 'peptide-manager-shell-v' + CACHE_VERSION;
 const ASSETS = [
   './',
@@ -10,6 +10,7 @@ const ASSETS = [
   './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-latin-700-normal.woff2',
   './icon-192.png',
+  './favicon-hexagono.png',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',

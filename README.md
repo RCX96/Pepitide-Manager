@@ -9,7 +9,7 @@ compostos e não substitui orientação profissional.
 
 - Fontes: <https://github.com/RCX96/Pepitide-Manager>
 - App: <https://rcx96.github.io/Pepitide-Manager/>
-- Versão atual: 2.40.1
+- Versão atual: 2.40.2
 
 ## O que faz
 
@@ -131,6 +131,7 @@ styles.css            temas, componentes e animações
 manifest.webmanifest  metadados da PWA
 service-worker.js     cache offline (network-first na navegação)
 icon-192.png          ícone
+favicon-hexagono.png  ícone da aba do navegador
 icon-512.png          ícone
 icon-maskable-512.png ícone com margem segura (Android)
 apple-touch-icon.png  ícone para a tela inicial do iPhone
@@ -173,7 +174,7 @@ configurado em `js/state.js`.
 
 - `index.html` exibe a versão no rodapé e carrega `js/bootstrap.js`/`styles.css` com `?v=<versão>`.
 - Cada versão publicada recebe uma tag e uma release no GitHub (`v2.4`, por exemplo).
-- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.40.1`); ao publicar,
+- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.40.2`); ao publicar,
   atualize `CACHE_VERSION` em `service-worker.js` e o `?v=` em `index.html`. O app mostra
   “Nova versão disponível” quando a versão nova assume o controle.
 

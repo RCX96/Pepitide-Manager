@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.40.2
+
+- **Ícone da aba:** versão compacta do Hexágono com um endereço próprio para o navegador carregar.
+
 ## 2.40.1
 
 - **Identidade visual:** novo logo Hexágono no cabeçalho, na aba do navegador e no aplicativo instalado.
