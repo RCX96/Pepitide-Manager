@@ -41,7 +41,7 @@ jobs:
       - name: Separar arquivos publicados
         run: |
           mkdir -p _site
-          cp index.html styles.css manifest.webmanifest service-worker.js favicon-hexagono.png icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png _site/
+          cp index.html styles.css manifest.webmanifest service-worker.js favicon.ico favicon-hexagono.png icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png _site/
           cp -r js _site/js
           cp -r screenshots _site/screenshots
           cp -r vendor _site/vendor
@@ -73,14 +73,14 @@ jobs:
           FILES=$(find js -name '*.js' | sort)
           EXPECTED=$(cat $FILES | sha256sum | cut -d' ' -f1)
           CACHE=$(sed -n "s/^const CACHE_VERSION = '\([0-9.]*\)';$/\1/p" service-worker.js)
-          ICON=$(sha256sum favicon-hexagono.png | cut -d' ' -f1)
+          ICON=$(sha256sum favicon.ico | cut -d' ' -f1)
           test -n "$CACHE"
           echo "sha256 dos módulos js/ no repositório: $EXPECTED / cache do service worker: $CACHE"
           for i in $(seq 1 10); do
             live=$(for f in $FILES; do curl -fsS "$URL/$f?cb=$RANDOM" || exit 1; done | sha256sum | cut -d' ' -f1 || true)
             sw=$(curl -fsS "$URL/service-worker.js?cb=$RANDOM" || true)
             idx=$(curl -fsS "$URL/index.html?cb=$RANDOM" || true)
-            icon=$(curl -fsS "$URL/favicon-hexagono.png?cb=$RANDOM" | sha256sum | cut -d' ' -f1 || true)
+            icon=$(curl -fsS "$URL/favicon.ico?v=$CACHE&cb=$RANDOM" | sha256sum | cut -d' ' -f1 || true)
             if [ "$live" = "$EXPECTED" ] && [ "$icon" = "$ICON" ] && echo "$sw" | grep -Fq "const CACHE_VERSION = '$CACHE';" && echo "$idx" | grep -q 'js/main.js'; then
               echo "publicado ok"; exit 0
             fi

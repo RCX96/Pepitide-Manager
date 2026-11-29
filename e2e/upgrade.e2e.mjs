@@ -36,7 +36,7 @@ test('atualiza sem o ícone da aba, preserva registros e abre ciclos offline', a
   };
   const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
-    if (path === '/favicon-hexagono.png') {
+    if (path === '/favicon.ico') {
       response.writeHead(404).end();
       return;
     }

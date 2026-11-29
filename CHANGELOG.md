@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.40.4
+
+- **Ícone da aba:** Hexágono em formato ICO com versões de 16 e 32 pixels e endereço atualizado.
+
 ## 2.40.3
 
 - **Carregamento:** o ícone da aba é incluído na publicação. Se o ícone estiver temporariamente indisponível, os arquivos do aplicativo ainda podem ser preparados para uso offline.
