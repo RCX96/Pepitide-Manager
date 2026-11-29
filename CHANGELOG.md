@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.40.3
+
+- **Carregamento:** o ícone da aba é incluído na publicação. Se o ícone estiver temporariamente indisponível, os arquivos do aplicativo ainda podem ser preparados para uso offline.
+
 ## 2.40.2
 
 - **Ícone da aba:** versão compacta do Hexágono com um endereço próprio para o navegador carregar.

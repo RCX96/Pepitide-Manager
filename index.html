@@ -14,7 +14,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./favicon-hexagono.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="stylesheet" href="./styles.css?v=2.40.2" />
+    <link rel="stylesheet" href="./styles.css?v=2.40.3" />
   </head>
   <body>
     <a class="skip-link" href="#app">Pular para o conteúdo</a>
@@ -45,7 +45,14 @@
         <div id="headerSyncStatus" class="header-sync"></div>
       </div>
     </header>
-    <main id="app"></main>
+    <main id="app">
+      <div class="panel">
+        <p role="status">Carregando seus registros…</p>
+        <p>
+          Se esta mensagem continuar aparecendo, <a href="./">reabra o aplicativo</a> com internet.
+        </p>
+      </div>
+    </main>
     <nav id="bottom-nav">
       <button type="button" data-action="set-tab" data-id="inicio" aria-label="Início">
         <span class="nav-icon"
@@ -140,7 +147,7 @@
     </nav>
     <footer>
       <div>
-        <span class="footer-version">v2.40.2</span>
+        <span class="footer-version">v2.40.3</span>
       </div>
     </footer>
     <dialog id="confirmDialog">
@@ -155,6 +162,6 @@
       </div>
     </dialog>
     <script src="./vendor/supabase.js" defer></script>
-    <script type="module" src="./js/bootstrap.js?v=2.40.2" data-app-entry="./js/main.js"></script>
+    <script type="module" src="./js/bootstrap.js?v=2.40.3" data-app-entry="./js/main.js"></script>
   </body>
 </html>

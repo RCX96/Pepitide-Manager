@@ -22,7 +22,7 @@ self.addEventListener('fetch', (event) => {
 });
 `;
 
-test('atualiza com cache anterior, preserva registros e abre ciclos offline', async ({
+test('atualiza sem o ícone da aba, preserva registros e abre ciclos offline', async ({
   page,
   context,
 }) => {
@@ -36,6 +36,10 @@ test('atualiza com cache anterior, preserva registros e abre ciclos offline', as
   };
   const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
+    if (path === '/favicon-hexagono.png') {
+      response.writeHead(404).end();
+      return;
+    }
     if (!upgraded && path === '/') {
       response.writeHead(200, { 'Content-Type': 'text/html' }).end(previousHTML);
       return;
@@ -91,4 +95,14 @@ test('atualiza com cache anterior, preserva registros e abre ciclos offline', as
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('oferece recuperação se o carregador do aplicativo estiver indisponível', async ({ page }) => {
+  await page.route('**/js/bootstrap.js?*', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await expect(page.locator('#app [role="status"]')).toHaveText('Carregando seus registros…');
+  await expect(page.getByRole('link', { name: 'reabra o aplicativo' })).toBeVisible();
+  await page.unroute('**/js/bootstrap.js?*');
+  await page.getByRole('link', { name: 'reabra o aplicativo' }).click();
+  await expect(page.getByText('Tempo dos ciclos')).toBeVisible();
 });
