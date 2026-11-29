@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.40.1
+
+- **Identidade visual:** novo logo Hexágono no cabeçalho, na aba do navegador e no aplicativo instalado.
+
 ## 2.40
 
 - **Início:** agenda dos compromissos pendentes de hoje com ações para registrar, pular e remarcar.
