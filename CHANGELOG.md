@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.40.5
+
+- **Calendário:** seleciona a data de hoje ao abrir o app e ao voltar ao Início, mantendo a preferência de visualização por mês ou semana.
+
 ## 2.40.4
 
 - **Ícone da aba:** Hexágono em formato ICO com versões de 16 e 32 pixels e endereço atualizado.

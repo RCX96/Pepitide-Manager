@@ -1,7 +1,12 @@
 import { diaryHTML, todayAgendaHTML } from './personal.js';
 import { applications, filteredApplications } from './apps.js';
 import { backupStatusText } from './backup.js';
-import { calendarPage, compoundColorVar, decorateCalendarCompounds } from './calendar.js';
+import {
+  calendarPage,
+  compoundColorVar,
+  decorateCalendarCompounds,
+  resetCalendarDate,
+} from './calendar.js';
 import { cycles } from './cycles.js';
 import { reports } from './reports.js';
 import {
@@ -255,6 +260,9 @@ export function setTab(t, pushHistory = true) {
   const next = VALID_TABS.includes(t) ? t : 'inicio';
   $('appFormDialog')?.close();
   updateTab(next);
+  if (next === 'inicio') {
+    resetCalendarDate();
+  }
   updateEditing(null);
   render();
   syncNav();

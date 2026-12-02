@@ -1,7 +1,7 @@
 import { personalEntries, plannedApplicationsHTML } from './personal.js';
 import { db, readViewPreference, suppressHomeCalendar, writeViewPreference } from './state.js';
 import { button, render } from './ui.js';
-import { $, dateFmt, esc, strictDate, today, uniqueCompoundNames } from './util.js';
+import { $, dateFmt, esc, today, uniqueCompoundNames } from './util.js';
 
 /** Hash estável nome → índice 0-7 → variável CSS --c1..--c8 */
 export function compoundColorVar(name) {
@@ -123,21 +123,9 @@ export function decorateCalendarCompounds() {
   }
 }
 
-const savedCalendar = readViewPreference('calendar', {});
-export let calendarView = savedCalendar.view === 'month' ? 'month' : 'week',
-  calendarFocus = /^\d{4}-(0[1-9]|1[0-2])$/.test(savedCalendar.focus)
-    ? savedCalendar.focus
-    : today().slice(0, 7),
-  calendarSelected = strictDate(savedCalendar.selected) ? savedCalendar.selected : today();
-
-function renderCalendar() {
-  writeViewPreference('calendar', {
-    view: calendarView,
-    focus: calendarFocus,
-    selected: calendarSelected,
-  });
-  render();
-}
+export let calendarView = readViewPreference('calendar', {}).view === 'month' ? 'month' : 'week',
+  calendarSelected = today(),
+  calendarFocus = calendarSelected.slice(0, 7);
 
 export function calUTC(s) {
   return new Date(s + 'T12:00:00Z');
@@ -157,24 +145,29 @@ export function calMove(n) {
     calendarSelected = calISO(selected);
     calendarFocus = calendarSelected.slice(0, 7);
   }
-  renderCalendar();
+  render();
 }
 
 export function calSetView(v) {
   calendarView = v;
-  renderCalendar();
+  writeViewPreference('calendar', { view: calendarView });
+  render();
 }
 
 export function calSelect(s) {
   calendarSelected = s;
   calendarFocus = s.slice(0, 7);
-  renderCalendar();
+  render();
+}
+
+export function resetCalendarDate() {
+  calendarSelected = today();
+  calendarFocus = calendarSelected.slice(0, 7);
 }
 
 export function calToday() {
-  calendarSelected = today();
-  calendarFocus = calendarSelected.slice(0, 7);
-  renderCalendar();
+  resetCalendarDate();
+  render();
 }
 
 export function calendarPage() {

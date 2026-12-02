@@ -242,8 +242,9 @@ test('histórico combina filtros com busca e limpa todos os campos', async ({ pa
   }
 });
 
-test('edita e duplica pelo calendário, preservando o dia ao recarregar', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
+test('edita e duplica pelo calendário, voltando para hoje ao recarregar', async ({ page }) => {
+  const currentDate = '2026-11-23';
+  await page.clock.setFixedTime(new Date(currentDate + 'T15:00:00Z'));
   await seed(page, [original]);
   await page.goto('/');
   await page.getByRole('button', { name: 'Mês', exact: true }).click();
@@ -256,13 +257,12 @@ test('edita e duplica pelo calendário, preservando o dia ao recarregar', async 
   await list.getByRole('button', { name: 'Duplicar' }).click();
   await expect(modal(page).locator('#compoundName0')).toHaveValue('Composto A');
   await modal(page).locator('#appCycle').selectOption('c1d2');
+  await modal(page).locator('[name=date]').fill(date);
   await submit(page);
   await page.reload();
   await expect(page.locator('.calendar-grid')).not.toHaveClass(/calendar-week-grid/);
-  await expect(page.locator(`.calendar-day[data-id="${date}"]`)).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.locator('.calendar-day.selected')).toHaveAttribute('data-id', currentDate);
+  await page.locator(`.calendar-day[data-id="${date}"]`).click();
   await expect(list.locator('.item')).toHaveCount(2);
   expect((await stored(page)).find((entry) => entry.id === original.id).notes).toBe(
     'Editado pelo calendário',

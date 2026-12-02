@@ -64,7 +64,7 @@ api.cloudHooks = sync.cloudHooks;
 globalThis.__app = api;
 `;
 
-async function loadApp(initialData = null) {
+async function loadApp(initialData = null, viewPreferences = {}) {
   const elements = new Map();
   const makeElement = () => ({
     innerHTML: '',
@@ -73,7 +73,12 @@ async function loadApp(initialData = null) {
     showModal() {},
     close() {},
   });
-  const store = new Map();
+  const store = new Map(
+    Object.entries(viewPreferences).map(([key, value]) => [
+      'peptide-view-' + key,
+      JSON.stringify(value),
+    ]),
+  );
   if (initialData) store.set('peptide-manager-v1', JSON.stringify(initialData));
   const sandbox = {
     localStorage: {
@@ -553,22 +558,45 @@ test('lastCompoundEntry retorna a última entrada de um composto', async () => {
   assert.equal(app.lastCompoundEntry('Semaglutida').dose, 1.5);
 });
 
+test('calendário seleciona hoje na abertura e ao voltar ao Início', async () => {
+  const previousDate = '2000-01-15';
+  const app = await loadApp(null, {
+    calendar: { view: 'month', focus: '2000-01', selected: previousDate },
+  });
+  const currentDate = app.today();
+  const selectedDate = () =>
+    app
+      .calendarPage()
+      .match(/class="calendar-day selected[^"]*" data-action="cal-select" data-id="([^"]+)"/)?.[1];
+
+  assert.equal(selectedDate(), currentDate);
+  assert.match(app.calendarPage(), /class="primary" data-action="cal-view" data-id="month"/);
+  app.calSelect(previousDate);
+  assert.equal(selectedDate(), previousDate);
+  app.setTab('ciclos', false);
+  app.setTab('inicio', false);
+  assert.equal(selectedDate(), currentDate);
+});
+
 test('homeCalendar mostra os compostos de cada dia e gera acesso rápido por data', async () => {
+  const month = app.today().slice(0, 7);
+  const firstDay = month + '-01';
+  const secondDay = month + '-02';
   app.db.applications = [
     {
-      date: '2026-11-01',
+      date: firstDay,
       time: '08:00',
       site: 'Abdômen',
       compounds: [{ name: 'Semaglutida', dose: 1, unit: 'mg' }],
     },
     {
-      date: '2026-11-01',
+      date: firstDay,
       time: '09:00',
       site: 'Coxa',
       compounds: [{ name: 'Liraglutida', dose: 0.5, unit: 'mg' }],
     },
     {
-      date: '2026-11-02',
+      date: secondDay,
       time: '08:30',
       site: 'Braço',
       compounds: [{ name: 'Semaglutida', dose: 1, unit: 'mg' }],
@@ -576,14 +604,11 @@ test('homeCalendar mostra os compostos de cada dia e gera acesso rápido por dat
   ];
   const html = app.homeCalendar();
   assert.match(html, /data-action="quick-register-date"/);
-  assert.match(html, /data-id="2026-11-01"/);
-  assert.match(html, /data-id="2026-11-02"/);
-
-  // O mês de 01/11 contém os dois compostos (duas aplicações na mesma data);
-  // o dia 02 contém apenas o Semaglutida.
-  assert.match(html, /data-id="2026-11-01"[\s\S]*?Semaglutida/);
-  assert.match(html, /data-id="2026-11-01"[\s\S]*?Liraglutida/);
-  assert.match(html, /data-id="2026-11-02"[\s\S]*?Semaglutida/);
+  const firstCell = html.split('data-id="' + firstDay + '"')[1]?.split('</button>')[0];
+  const secondCell = html.split('data-id="' + secondDay + '"')[1]?.split('</button>')[0];
+  assert.match(firstCell, /Semaglutida/);
+  assert.match(firstCell, /Liraglutida/);
+  assert.match(secondCell, /Semaglutida/);
 });
 
 test('compoundsOnDate lista os compostos aplicados no dia sem duplicar nomes', async () => {
