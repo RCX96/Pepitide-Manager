@@ -1,4 +1,4 @@
-import { validateBackup } from './backup.js';
+import { preservePreviousVersion, validateBackup } from './backup.js';
 import {
   KEY,
   SUPABASE_KEY,
@@ -171,6 +171,15 @@ export function mergeDb(local, cloud) {
     result[type] = merged;
   }
 
+  // A conversão usa o mesmo ID no planejamento e na aplicação. Uma edição
+  // concorrente do planejamento não pode reabrir um registro já realizado.
+  const recordedIds = new Set(result.applications.map((entry) => entry.id));
+  result.personalEntries = result.personalEntries.map((entry) =>
+    entry.kind === 'plan' && recordedIds.has(entry.id) && entry.status !== 'recorded'
+      ? { ...entry, status: 'recorded' }
+      : entry,
+  );
+
   const trashMap = new Map();
   for (const t of [...(local.trash || []), ...(cloud.trash || [])]) {
     if (!trashMap.has(t.trashId)) {
@@ -271,41 +280,52 @@ export async function pushToCloud() {
     if (tab === 'configuracoes') {
       render();
     }
-    // Trava extra: se o banco local estiver vazio e a nuvem tiver registros,
-    // pede confirmação antes de enviar (evita apagar a nuvem acidentalmente).
-    if (localRecordCount() === 0) {
-      // verificação rápida da nuvem
-      try {
-        const { data } = await supabaseClient
-          .from('user_data')
-          .select('data')
-          .eq('user_id', supabaseUser.id)
-          .maybeSingle();
-        const cloudCount =
-          (data?.data?.applications?.length || 0) + (data?.data?.cycles?.length || 0);
-        if (cloudCount > 0) {
-          const ok = await confirmDialog(
-            '',
-            'O aparelho está vazio, mas a nuvem tem registros. Enviar este estado vazio apagará a nuvem. Continuar?',
-          );
-          if (!ok) {
-            updateSupabaseSyncStatus('Alterações pendentes');
-            updateSupabaseSyncError('');
-            return false;
-          }
-        }
-      } catch {
-        /* ignora falha na verificação prévia */
-      }
-    }
-    const payload = {
-      user_id: supabaseUser.id,
-      data: db,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await supabaseClient
+    const client = supabaseClient;
+    const userId = supabaseUser.id;
+    const localRaw = JSON.stringify(db);
+    const localSnapshot = JSON.parse(localRaw);
+    // Leia e mescle antes de gravar; uma alteração concorrente não deve ser sobrescrita.
+    const { data: previous, error: readError } = await client
       .from('user_data')
-      .upsert(payload, { onConflict: 'user_id' });
+      .select('data, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (readError) {
+      throw readError;
+    }
+    if (previous && !previous.data) {
+      throw Error('Registro remoto inválido.');
+    }
+    if (previous) {
+      validateBackup(previous.data);
+    }
+    const data = previous ? mergeDb(localSnapshot, previous.data) : localSnapshot;
+    validateBackup(data);
+    if (supabaseUser?.id !== userId || supabaseClient !== client) {
+      return false;
+    }
+    const nextAt = new Date(
+      Math.max(Date.now(), (Date.parse(previous?.updated_at) || 0) + 1),
+    ).toISOString();
+    const payload = { user_id: userId, data, updated_at: nextAt };
+    let error;
+    if (previous) {
+      let request = client.from('user_data').update(payload).eq('user_id', userId);
+      request =
+        previous.updated_at === null || previous.updated_at === undefined
+          ? request.is('updated_at', null)
+          : request.eq('updated_at', previous.updated_at);
+      const result = await request.select('user_id');
+      error = result.error;
+      if (!error && result.data?.length !== 1) {
+        markPendingPush();
+        updateSupabaseSyncStatus('Alterações pendentes');
+        updateSupabaseSyncError('Outro dispositivo salvou primeiro. Tente sincronizar novamente.');
+        return false;
+      }
+    } else {
+      ({ error } = await client.from('user_data').insert(payload));
+    }
     if (error) {
       updateSupabaseSyncStatus('Erro ao sincronizar');
       updateSupabaseSyncError(
@@ -316,6 +336,18 @@ export async function pushToCloud() {
       console.warn('Erro ao salvar no Supabase:', error.message);
       return false;
     } else {
+      if (supabaseUser?.id !== userId || supabaseClient !== client) {
+        return false;
+      }
+      if (JSON.stringify(db) !== localRaw) {
+        markPendingPush();
+        updateSupabaseSyncStatus('Alterações pendentes');
+        return false;
+      }
+      const nextRaw = JSON.stringify(data);
+      preservePreviousVersion(nextRaw);
+      localStorage.setItem(KEY, nextRaw);
+      updateDb(data);
       updateSupabaseSyncStatus('Sincronizado');
       markCloudSynced();
       clearPendingPush();
@@ -344,7 +376,10 @@ export function markCloudSynced() {
 }
 
 export function localRecordCount() {
-  return (db.applications?.length || 0) + (db.cycles?.length || 0);
+  return ['applications', 'cycles', 'weights', 'personalEntries', 'reminders'].reduce(
+    (sum, key) => sum + (db[key]?.length || 0),
+    0,
+  );
 }
 
 export async function pullFromCloud({ replaceLocal = false } = {}) {
@@ -355,15 +390,17 @@ export async function pullFromCloud({ replaceLocal = false } = {}) {
     return;
   }
   try {
+    const client = supabaseClient;
+    const userId = supabaseUser.id;
     updateSupabaseSyncStatus('Carregando dados...');
     updateSupabaseSyncError('');
     if (tab === 'configuracoes') {
       render();
     }
-    const { data, error } = await supabaseClient
+    const { data, error } = await client
       .from('user_data')
       .select('data, updated_at')
-      .eq('user_id', supabaseUser.id)
+      .eq('user_id', userId)
       .maybeSingle();
 
     if (error) {
@@ -377,6 +414,9 @@ export async function pullFromCloud({ replaceLocal = false } = {}) {
       return;
     }
 
+    if (supabaseClient !== client || supabaseUser?.id !== userId) {
+      return;
+    }
     const cloudDb = data?.data;
     if (cloudDb && typeof cloudDb === 'object' && Array.isArray(cloudDb.applications)) {
       // Valida os dados da nuvem antes de aplicar.
@@ -418,15 +458,19 @@ export async function pullFromCloud({ replaceLocal = false } = {}) {
           }
           return;
         }
+        const nextRaw = JSON.stringify(merged);
+        preservePreviousVersion(nextRaw);
+        localStorage.setItem(KEY, nextRaw);
         updateDb(merged);
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem(KEY, JSON.stringify(db));
-        }
-        clearPendingPush();
         // envia resultado mesclado se diferir da nuvem
         try {
           if (JSON.stringify(merged) !== JSON.stringify(cloudDb)) {
-            await pushToCloud();
+            markPendingPush();
+            if (!(await pushToCloud())) {
+              return;
+            }
+          } else {
+            clearPendingPush();
           }
         } catch {
           /* ignora */

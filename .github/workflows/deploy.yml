@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -29,8 +30,8 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Testar atualização e acesso offline
-        run: npm run e2e -- e2e/upgrade.e2e.mjs
+      - name: Testar toda a suite E2E
+        run: npm run e2e
 
   build:
     needs: test

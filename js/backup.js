@@ -1,8 +1,133 @@
-import { BACKUP_META_KEY, CYCLE_ID_RE, KEY, db, supabaseUser, updateDb } from './state.js';
+import {
+  BACKUP_META_KEY,
+  CYCLE_ID_RE,
+  KEY,
+  blank,
+  db,
+  loadError,
+  supabaseUser,
+  updateDb,
+} from './state.js';
 import { markPendingPush, scheduleCloudSync } from './sync.js';
 import { confirmDialog, promptDialog, render, showToast, syncNav } from './ui.js';
 import { $, base64ToBytes, bytesToBase64, esc, save, strictDate, today } from './util.js';
 
+const HISTORY_KEY = 'peptide-manager-v1-history';
+const HISTORY_ENABLED = 'peptide-manager-v1-history-enabled';
+const HISTORY_LIMIT = 3;
+const HISTORY_BYTES = 512 * 1024;
+
+export function versionHistoryEnabled() {
+  try {
+    return localStorage.getItem(HISTORY_ENABLED) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function versionHistory() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(rows)
+      ? rows
+          .filter((row) => {
+            try {
+              validateBackup(JSON.parse(row.raw));
+              return typeof row.at === 'string';
+            } catch {
+              return false;
+            }
+          })
+          .slice(0, HISTORY_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+// Guarda somente a versão anterior validada e nunca impede o registro principal.
+export function preservePreviousVersion(nextRaw) {
+  if (!versionHistoryEnabled()) {
+    return true;
+  }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw || raw === nextRaw) {
+      return true;
+    }
+    validateBackup(JSON.parse(raw));
+    if (raw.length * 2 > HISTORY_BYTES) {
+      return false;
+    }
+    const history = [
+      { at: new Date().toISOString(), raw },
+      ...versionHistory().filter((row) => row.raw !== raw),
+    ].slice(0, HISTORY_LIMIT);
+    while (history.length > 1 && JSON.stringify(history).length * 2 > HISTORY_BYTES) {
+      history.pop();
+    }
+    if (JSON.stringify(history).length * 2 > HISTORY_BYTES) {
+      return false;
+    }
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function toggleVersionHistory() {
+  try {
+    if (versionHistoryEnabled()) {
+      if (
+        !(await confirmDialog(
+          'Desativar versões locais',
+          'As versões locais salvas serão apagadas. Seus registros atuais não serão alterados.',
+          'Desativar e apagar versões',
+        ))
+      ) {
+        return;
+      }
+      localStorage.removeItem(HISTORY_KEY);
+      localStorage.removeItem(HISTORY_ENABLED);
+    } else {
+      localStorage.setItem(HISTORY_ENABLED, '1');
+    }
+    render();
+  } catch {
+    showToast('Não foi possível alterar a preferência de versões locais.', 'error');
+  }
+}
+
+export function versionHistoryHTML({ recovery = false } = {}) {
+  const enabled = versionHistoryEnabled();
+  const rows = versionHistory();
+  return `<div class="panel"><h2>Versões locais dos dados</h2><p class="muted">Opcional: mantém até três versões anteriores, com limite de espaço. As cópias ficam neste navegador sem criptografia adicional e não substituem backup externo.</p>${recovery ? '' : `<button type="button" data-action="toggle-versions">${enabled ? 'Desativar versões locais' : 'Ativar versões locais'}</button>`}${rows.length ? '<ul>' + rows.map((row, index) => `<li>${esc(row.at)} <button type="button" data-action="download-version" data-id="${index}">Baixar versão anterior ${index + 1}</button></li>`).join('') + '</ul>' : '<p>Nenhuma versão anterior disponível.</p>'}</div>`;
+}
+
+export async function downloadVersion(index) {
+  try {
+    const row = versionHistory()[Number(index)];
+    if (!row) {
+      return;
+    }
+    const data = JSON.parse(row.raw);
+    validateBackup(data);
+    const payload = {
+      app: 'Peptide Manager',
+      version: 2,
+      exportedAt: row.at,
+      integrity: { algorithm: 'SHA-256', dataHash: await sha256Text(JSON.stringify(data)) },
+      data,
+    };
+    downloadBackupBlob(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+      'peptide-manager-versao-' + row.at.replace(/[:.]/g, '-') + '.json',
+    );
+  } catch {
+    showToast('Não foi possível baixar a versão anterior.', 'error');
+  }
+}
 export async function restoreTrash(id, { confirm = true } = {}) {
   if (confirm && !(await confirmDialog('', 'Restaurar este registro da lixeira?'))) {
     return false;
@@ -467,8 +592,12 @@ export async function importEncryptedData() {
       return;
     }
     localStorage.setItem(KEY + '-pre-restore', JSON.stringify(db));
+    const old = db;
     updateDb({ ...blank(), ...obj.data });
-    save();
+    if (!save()) {
+      updateDb(old);
+      return;
+    }
     showToast('Backup criptografado restaurado.');
   } catch {
     showToast('Não foi possível abrir o backup criptografado. Verifique a senha e o arquivo.');
@@ -546,16 +675,23 @@ export async function importData() {
       if (prior !== null) {
         localStorage.setItem(KEY + '-pre-restore', prior);
       }
-      localStorage.setItem(KEY, JSON.stringify(incoming));
+      const nextRaw = JSON.stringify(incoming);
+      const versionSaved = preservePreviousVersion(nextRaw);
+      localStorage.setItem(KEY, nextRaw);
       updateDb(incoming);
       markPendingPush();
+      if (loadError) {
+        location.reload();
+        return;
+      }
       scheduleCloudSync();
       render();
       syncNav();
       showToast(
         'Backup restaurado e validado.' +
+          (versionSaved ? '' : ' Não foi possível guardar uma versão anterior.') +
           (supabaseUser
-            ? '\n\nA restauração também substituirá a cópia na nuvem quando a sincronização ocorrer.'
+            ? '\n\nA restauração substitui os dados locais. Na próxima sincronização, os registros serão mesclados com os da nuvem.'
             : ''),
       );
     } catch (e) {

@@ -377,7 +377,7 @@ export function submitApp(e) {
   }
   const planId = editing ? null : appDraft?.planId;
   const plan = planId ? personalEntries('plan').find((entry) => entry.id === planId) : null;
-  if (planId && plan?.status !== 'planned') {
+  if (planId && (plan?.status !== 'planned' || db.applications.some((a) => a.id === planId))) {
     saveError.textContent = 'Este planejamento mudou. Feche o formulário e confira o calendário.';
     saveError.hidden = false;
     return;

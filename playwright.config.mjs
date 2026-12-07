@@ -7,10 +7,11 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     headless: true,
+    launchOptions: { args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND'] },
   },
   webServer: {
-    command: 'npx http-server . -p 4173 -c-1',
+    command: 'node e2e/static-server.mjs',
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: true,
+    reuseExistingServer: false,
   },
 });

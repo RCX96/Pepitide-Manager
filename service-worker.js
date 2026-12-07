@@ -1,4 +1,4 @@
-const CACHE_VERSION = '2.40.5';
+const CACHE_VERSION = '2.41.0';
 const CACHE_NAME = 'peptide-manager-shell-v' + CACHE_VERSION;
 const ASSETS = [
   './',
