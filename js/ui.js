@@ -1,6 +1,6 @@
 import { diaryHTML, todayAgendaHTML } from './personal.js';
 import { applications, filteredApplications } from './apps.js';
-import { backupStatusText } from './backup.js';
+import { backupStatusText, versionHistoryHTML } from './backup.js';
 import {
   calendarPage,
   compoundColorVar,
@@ -444,7 +444,8 @@ export function render() {
     $('app').innerHTML =
       '<h1>Recuperação de dados</h1><div class="panel"><p class="warning">' +
       esc(loadError) +
-      '</p><p>O aplicativo bloqueou alterações para evitar substituir dados que não conseguiu ler. Não limpe o armazenamento do navegador. Se tiver um backup JSON, use o procedimento de recuperação com apoio técnico.</p><button type="button" data-action="download-raw">Baixar cópia bruta dos dados locais</button></div>';
+      '</p><p>O aplicativo bloqueou alterações para evitar substituir dados que não conseguiu ler. Não limpe o armazenamento do navegador. Baixe uma cópia bruta antes de restaurar um backup JSON validado.</p><button type="button" data-action="download-raw">Baixar cópia bruta dos dados locais</button><h2>Restaurar backup validado</h2><input type="file" id="restoreFile" accept="application/json,.json"><button type="button" data-action="import-data">Importar arquivo</button></div>' +
+      versionHistoryHTML({ recovery: true });
     return;
   }
   $('bottom-nav').innerHTML = navHTML();
@@ -666,7 +667,7 @@ export function dataPage() {
     ['applications', 'cycles'].includes(t.type),
   );
   const names = { applications: 'Aplicação', cycles: 'Ciclo' };
-  return `<h1>Ajustes</h1>${cloudSyncPanel()}${extraPanels()}${encryptedBackupPanel()}<div class="panel"><h2>Backup</h2><p class="muted" id="backupStatus">${backupStatusText()}</p><div class="row">${button('Baixar backup JSON', 'export-data', '', 'primary')}${button('Compartilhar', 'share-backup')}</div></div><div class="panel"><h2>Restaurar backup</h2><input type="file" id="restoreFile" accept="application/json,.json"><div class="actions">${button('Importar arquivo', 'import-data')}</div></div><div class="panel"><h2>Lixeira • ${trash.length} registro(s)</h2>${
+  return `<h1>Ajustes</h1>${cloudSyncPanel()}${extraPanels()}${encryptedBackupPanel()}${versionHistoryHTML()}<div class="panel"><h2>Backup</h2><p class="muted" id="backupStatus">${backupStatusText()}</p><div class="row">${button('Baixar backup JSON', 'export-data', '', 'primary')}${button('Compartilhar', 'share-backup')}</div></div><div class="panel"><h2>Restaurar backup</h2><input type="file" id="restoreFile" accept="application/json,.json"><div class="actions">${button('Importar arquivo', 'import-data')}</div></div><div class="panel"><h2>Lixeira • ${trash.length} registro(s)</h2>${
     trash.length
       ? trash
           .slice()

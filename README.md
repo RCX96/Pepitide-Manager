@@ -9,7 +9,7 @@ compostos e não substitui orientação profissional.
 
 - Fontes: <https://github.com/RCX96/Pepitide-Manager>
 - App: <https://rcx96.github.io/Pepitide-Manager/>
-- Versão atual: 2.40.5
+- Versão atual: 2.41.0
 
 ## O que faz
 
@@ -174,7 +174,7 @@ configurado em `js/state.js`.
 
 - `index.html` exibe a versão no rodapé e carrega `js/bootstrap.js`/`styles.css` com `?v=<versão>`.
 - Cada versão publicada recebe uma tag e uma release no GitHub (`v2.4`, por exemplo).
-- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.40.5`); ao publicar,
+- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.41.0`); ao publicar,
   atualize `CACHE_VERSION` em `service-worker.js` e o `?v=` em `index.html`. O app mostra
   “Nova versão disponível” quando a versão nova assume o controle.
 
@@ -184,3 +184,12 @@ configurado em `js/state.js`.
 - O conteúdo local não é criptografado, salvo no backup criptografado com senha própria.
 - Os testes de interface (Playwright) cobrem navegação, registro, busca e foco; o acesso ao
   dispositivo físico não é automatizado.
+
+## Homologação isolada e sincronização
+
+- Execute `npm ci`, `npx playwright install chromium`, `npm test` e `npm run e2e`.
+- O servidor de testes só escuta em `127.0.0.1:4173`, não reaproveita um servidor existente e disponibiliza apenas os arquivos publicados da PWA. O Chromium de testes bloqueia a resolução dos domínios Supabase; os testes de concorrência usam um serviço simulado e dados fictícios.
+- O CI roda testes unitários e toda a suíte E2E em pull requests. A publicação só pode partir da `main` e depende dessas duas suítes.
+- Para validar a nuvem de ponta a ponta, use um projeto Supabase **separado**, com a tabela `user_data`, chave única em `user_id`, `updated_at` e políticas RLS equivalentes. Configure apenas credenciais de homologação e use contas fictícias; nunca reutilize dados ou contas de produção. Valide dois dispositivos concorrentes, edição offline, reenvio pendente e exclusões antes de publicar.
+- A sincronização consulta e mescla a versão remota antes de escrever, condiciona a atualização à revisão `updated_at` e mantém alterações pendentes caso outro dispositivo grave primeiro. O teste simulado verifica esses casos, mas não substitui a validação do projeto Supabase dedicado.
+- Em Ajustes, **Versões locais dos dados** permite optar por manter até três estados anteriores validados (limite total de aproximadamente 512 KiB). As versões podem ser exportadas como JSON com checksum e restauradas pelo fluxo de importação. São cópias no mesmo navegador e não possuem criptografia adicional; mantenha backups externos e criptografados. Desativar a função permite apagar as versões, sem afetar os registros vigentes.

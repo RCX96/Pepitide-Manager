@@ -808,3 +808,71 @@ test('sincronização não reabre planejamento que já possui aplicação regist
   assert.equal(merged.applications.length, 1);
   assert.equal(merged.personalEntries[0].status, 'recorded');
 });
+
+function mockCloud(initial, { conflict = false, duringWrite = () => {} } = {}) {
+  let remote = structuredClone(initial);
+  return {
+    get remote() { return remote; },
+    from(table) {
+      assert.equal(table, 'user_data');
+      let payload;
+      let revision;
+      const builder = {
+        eq(field, value) { if (field === 'updated_at') revision = value; return this; },
+        is(field, value) { if (field === 'updated_at') revision = value; return this; },
+        update(next) { payload = structuredClone(next); return this; },
+        select() {
+          if (!payload) return this;
+          duringWrite();
+          if (conflict || revision !== remote.updated_at) return Promise.resolve({ data: [], error: null });
+          remote = payload;
+          return Promise.resolve({ data: [{ user_id: remote.user_id }], error: null });
+        },
+        async maybeSingle() { return { data: structuredClone(remote), error: null }; },
+        async insert(next) { remote = structuredClone(next); return { error: null }; },
+      };
+      return builder;
+    },
+  };
+}
+
+const note = (id, notes) => ({ id, kind: 'diary', date: '2026-11-22', notes, updatedAt: '2026-11-22T15:00:00.000Z' });
+
+test('envio mescla registros pessoais remotos sem apagar os registros locais', async () => {
+  const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
+  const testApp = await loadApp(local);
+  const client = mockCloud({ data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] }, updated_at: '2026-11-22T16:00:00.000Z' });
+  testApp.updateSupabaseClient(client);
+  testApp.updateSupabaseUser({ id: 'u1' });
+  testApp.markPendingPush();
+  assert.equal(await testApp.pushToCloud(), true);
+  assert.equal(client.remote.data.personalEntries.length, 2);
+  assert.equal(testApp._getStored().personalEntries.length, 2);
+  assert.equal(testApp.hasPendingPush(), false);
+});
+
+test('envio concorrente rejeita sobrescrita e mantém alteração pendente', async () => {
+  const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
+  const testApp = await loadApp(local);
+  const client = mockCloud({ data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] }, updated_at: '2026-11-22T16:00:00.000Z' }, { conflict: true });
+  testApp.updateSupabaseClient(client);
+  testApp.updateSupabaseUser({ id: 'u1' });
+  testApp.markPendingPush();
+  assert.equal(await testApp.pushToCloud(), false);
+  assert.equal(testApp.hasPendingPush(), true);
+  assert.equal(client.remote.data.personalEntries.length, 1);
+  assert.equal(testApp._getStored().personalEntries[0].id, 'a');
+});
+
+test('edição local durante envio não é substituída nem perde marca pendente', async () => {
+  const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
+  const testApp = await loadApp(local);
+  const edited = { ...local, personalEntries: [note('a', 'Editada durante envio')] };
+  const client = mockCloud({ data: app.blank(), updated_at: '2026-11-22T16:00:00.000Z' }, { duringWrite: () => testApp.updateDb(edited) });
+  testApp.updateSupabaseClient(client);
+  testApp.updateSupabaseUser({ id: 'u1' });
+  testApp.markPendingPush();
+  assert.equal(await testApp.pushToCloud(), false);
+  assert.equal(testApp.hasPendingPush(), true);
+  assert.equal(testApp.db.personalEntries[0].notes, 'Editada durante envio');
+});

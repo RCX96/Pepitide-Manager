@@ -32,6 +32,8 @@ import {
 import {
   deleteTrash,
   downloadRawData,
+  downloadVersion,
+  toggleVersionHistory,
   exportData,
   exportEncryptedData,
   importData,
@@ -187,6 +189,12 @@ export async function handleAction(e) {
       break;
     case 'import-encrypted':
       importEncryptedData();
+      break;
+    case 'toggle-versions':
+      toggleVersionHistory();
+      break;
+    case 'download-version':
+      downloadVersion(id);
       break;
     case 'verify-local':
       verifyLocalData();

@@ -1,4 +1,4 @@
-import { validateBackup } from './backup.js';
+import { preservePreviousVersion, validateBackup } from './backup.js';
 import { KEY, db, loadError } from './state.js';
 import { scheduleCloudSync } from './sync.js';
 import { render, showToast } from './ui.js';
@@ -18,9 +18,12 @@ export const save = ({ renderPage = true } = {}) => {
     showToast('Gravação bloqueada: os dados locais precisam ser recuperados antes de continuar.');
     return false;
   }
+  let versionSaved = true;
   try {
     validateBackup(db);
-    localStorage.setItem(KEY, JSON.stringify(db));
+    const nextRaw = JSON.stringify(db);
+    versionSaved = preservePreviousVersion(nextRaw);
+    localStorage.setItem(KEY, nextRaw);
   } catch (e) {
     showToast(
       'Não foi possível salvar com segurança: ' +
@@ -31,6 +34,9 @@ export const save = ({ renderPage = true } = {}) => {
     return false;
   }
 
+  if (!versionSaved) {
+    showToast('Registro salvo, mas não foi possível guardar a versão anterior.');
+  }
   scheduleCloudSync();
   if (renderPage) {
     render();
