@@ -1,6 +1,12 @@
 # CHANGELOG
 
-## 2.41.0 — candidata à homologação
+## 2.41.1
+
+- **Menu:** navegação compacta, indicador turquesa discreto, ícones equilibrados, sombras e bordas mais leves, mantendo as cinco abas.
+- **Aparência:** modo claro com fundo geral escuro e modo escuro com fundo geral claro; cartões, campos e menu mantêm o tema escolhido. Contraste dos títulos e cor da PWA adaptados em todas as telas.
+- **Testes:** regressão da navegação, dimensões de toque, temas explícitos e automáticos, alternância e persistência das preferências.
+
+## 2.41.0
 
 - Corrige a restauração de backups JSON e impede duplicidade de aplicações vinculadas ao planejamento.
 - Adiciona versões locais opcionais, exportáveis com checksum, e disponibilidade de cópias na tela de recuperação.
