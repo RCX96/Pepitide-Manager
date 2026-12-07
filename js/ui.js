@@ -67,7 +67,7 @@ export function applyTheme(theme = getSavedTheme()) {
       window.matchMedia?.('(prefers-color-scheme: light)').matches);
   const themeMeta = document.querySelector?.('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute?.('content', isLight ? '#f4f7fb' : '#08111f');
+    themeMeta.setAttribute?.('content', isLight ? '#08111f' : '#f4f7fb');
   }
 }
 

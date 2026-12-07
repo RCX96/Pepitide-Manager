@@ -54,7 +54,7 @@
   font-size: 14px;
   line-height: 1.5;
   color: #e8f0ff;
-  background: #08111f;
+  background: #f4f7fb;
   color-scheme: dark;
 
   /* Tipografia */
@@ -106,6 +106,15 @@
   --panel: rgba(15, 29, 50, 0.85);
   --panel-solid: #0f1d32;
 
+  /* Fundo geral invertido; superfícies e componentes continuam no tema escolhido. */
+  --page-bg: #f4f7fb;
+  --page-text: #0b1a2e;
+  --page-muted: #43556f;
+  --page-gradient:
+    radial-gradient(circle at 10% 0%, rgba(15, 157, 143, 0.08), transparent 25rem),
+    radial-gradient(circle at 92% 12%, rgba(107, 92, 231, 0.06), transparent 25rem),
+    linear-gradient(145deg, #f4f7fb 0%, #edf2f7 50%, #e2e8f0 100%);
+
   /* Paleta de Compostos (8 cores com contraste) */
   --c1: #62e6d5;
   --c2: #c084fc;
@@ -120,7 +129,7 @@
 /* ── TEMA CLARO ─────────────────────────────────────────── */
 :root[data-theme='light'] {
   color: #0b1a2e;
-  background: #f4f7fb;
+  background: #08111f;
   color-scheme: light;
   --text: #0b1a2e;
   --text-strong: #0b1a2e;
@@ -139,6 +148,13 @@
   --surface-3: #e8eef6;
   --panel: rgba(255, 255, 255, 0.9);
   --panel-solid: #ffffff;
+  --page-bg: #08111f;
+  --page-text: #e8f0ff;
+  --page-muted: #b4c4dc;
+  --page-gradient:
+    radial-gradient(circle at 10% 0%, rgba(45, 212, 191, 0.12), transparent 30rem),
+    radial-gradient(circle at 92% 12%, rgba(155, 140, 255, 0.14), transparent 28rem),
+    linear-gradient(145deg, #08111f 0%, #0b1729 48%, #11132d 100%);
   --shadow-sm: 0 2px 8px rgba(11, 26, 46, 0.06);
   --shadow-md: 0 6px 18px rgba(11, 26, 46, 0.08);
   --shadow-lg: 0 12px 36px rgba(11, 26, 46, 0.14);
@@ -147,7 +163,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color: #0b1a2e;
-    background: #f4f7fb;
+    background: #08111f;
     color-scheme: light;
     --text: #0b1a2e;
     --text-strong: #0b1a2e;
@@ -166,6 +182,13 @@
     --surface-3: #e8eef6;
     --panel: rgba(255, 255, 255, 0.9);
     --panel-solid: #ffffff;
+    --page-bg: #08111f;
+    --page-text: #e8f0ff;
+    --page-muted: #b4c4dc;
+    --page-gradient:
+      radial-gradient(circle at 10% 0%, rgba(45, 212, 191, 0.12), transparent 30rem),
+      radial-gradient(circle at 92% 12%, rgba(155, 140, 255, 0.14), transparent 28rem),
+      linear-gradient(145deg, #08111f 0%, #0b1729 48%, #11132d 100%);
     --shadow-sm: 0 2px 8px rgba(11, 26, 46, 0.06);
     --shadow-md: 0 6px 18px rgba(11, 26, 46, 0.08);
     --shadow-lg: 0 12px 36px rgba(11, 26, 46, 0.14);
@@ -234,7 +257,7 @@
 
 html {
   min-height: 100%;
-  background: var(--surface-1);
+  background: var(--page-bg);
 }
 
 body {
@@ -243,23 +266,18 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   color: var(--text);
-  background: var(--surface-1);
+  background: var(--page-bg);
+  background-image: var(--page-gradient);
 }
 
-:root:not([data-theme='light']) body {
-  background:
-    radial-gradient(circle at 10% 0%, rgba(45, 212, 191, 0.12), transparent 30rem),
-    radial-gradient(circle at 92% 12%, rgba(155, 140, 255, 0.14), transparent 28rem),
-    linear-gradient(145deg, #08111f 0%, #0b1729 48%, #11132d 100%);
+/* Títulos soltos no fundo usam contraste do fundo, não dos cartões. */
+#app > :is(h1, h2, h3) {
+  color: var(--page-text);
 }
 
-[data-theme='light'] body {
-  background:
-    radial-gradient(circle at 10% 0%, rgba(15, 157, 143, 0.08), transparent 25rem),
-    radial-gradient(circle at 92% 12%, rgba(107, 92, 231, 0.06), transparent 25rem),
-    linear-gradient(145deg, #f4f7fb 0%, #edf2f7 50%, #e2e8f0 100%);
+#app > :is(p, .muted) {
+  color: var(--page-muted);
 }
-
 h1,
 h2,
 h3 {
@@ -295,13 +313,6 @@ header {
   background: var(--panel-solid);
   border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
-}
-
-@supports (backdrop-filter: blur(10px)) {
-  header {
-    background: var(--panel);
-    backdrop-filter: blur(10px);
-  }
 }
 
 .header-inner {
@@ -428,13 +439,6 @@ main {
 .today-panel {
   border-left: 4px solid var(--accent);
   box-shadow: var(--shadow-md);
-}
-
-@supports (backdrop-filter: blur(8px)) {
-  .today-panel {
-    background: var(--panel);
-    backdrop-filter: blur(8px);
-  }
 }
 
 /* ── GRID E MÉTRICAS ────────────────────────────────────── */
@@ -1100,7 +1104,7 @@ footer {
 
 .footer-version {
   font-size: var(--fs-label);
-  color: var(--muted);
+  color: var(--page-muted);
   font-weight: 700;
 }
 
@@ -1417,6 +1421,14 @@ footer {
 
 /* ── IMPRESSÃO ──────────────────────────────────────────── */
 @media print {
+  html {
+    background: #fff !important;
+  }
+
+  #app > :is(h1, h2, h3, p, .muted) {
+    color: #111 !important;
+  }
+
   body {
     color: #111 !important;
     background: #fff !important;
