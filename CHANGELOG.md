@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.41.2
+
+- **Calendário desktop:** exibe cartões de registros por dia, com horários ordenados, nomes dos compostos completos e total de aplicações. A visualização mensal e semanal destaca os registros e oferece detalhes ao selecionar a data.
+- **Responsividade:** mantém o calendário compacto no celular e permite alternar a largura sem perder a visualização dos registros.
+- **Acessibilidade:** os dias anunciam a quantidade, os horários e os compostos registrados.
+
 ## 2.41.1
 
 - **Menu:** navegação compacta, indicador turquesa discreto, ícones equilibrados, sombras e bordas mais leves, mantendo as cinco abas.
