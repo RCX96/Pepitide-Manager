@@ -635,63 +635,82 @@ input:invalid:not(:placeholder-shown) {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 6px;
+  gap: 2px;
+  padding: 4px;
   background: var(--panel-solid);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-}
-
-@supports (backdrop-filter: blur(12px)) {
-  #bottom-nav {
-    background: var(--panel);
-    backdrop-filter: blur(12px);
-  }
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 #bottom-nav button {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 52px;
-  padding: 4px 2px;
+  min-height: var(--touch-min);
+  height: 50px;
+  padding: 3px 1px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 700;
+  font-size: clamp(9px, 2.55vw, 11px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
+  box-shadow: none;
 }
 
 .nav-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 
 .nav-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   stroke: currentColor;
 }
 
-#bottom-nav button[aria-current='page'] {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: var(--accent-ink);
-  box-shadow: var(--shadow-sm);
+@media (hover: hover) and (pointer: fine) {
+  #bottom-nav button:hover:not(:disabled):not([aria-current='page']) {
+    background: var(--surface-3);
+    color: var(--text);
+    box-shadow: none;
+  }
 }
 
-#bottom-nav button[aria-current='page'] .nav-icon svg {
-  stroke: var(--accent-ink);
+#bottom-nav button[aria-current='page'] {
+  background: var(--surface-3);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+#bottom-nav button[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 18px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+#bottom-nav button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ── CALENDÁRIO UNIFICADO ───────────────────────────────── */
@@ -1299,19 +1318,20 @@ footer {
     border-left: none;
     flex-direction: column;
     justify-content: flex-start;
-    padding: var(--space-4) var(--space-2);
-    gap: var(--space-2);
-    box-shadow: var(--shadow-sm);
+    padding: var(--space-3) 6px;
+    gap: 5px;
+    box-shadow: none;
   }
 
   #bottom-nav button {
+    flex: 0 0 auto;
     width: 100%;
-    height: auto;
-    padding: var(--space-3) var(--space-1);
+    height: 54px;
+    padding: 5px 2px 7px;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    font-size: var(--fs-label);
+    font-size: 10px;
   }
 
   main {
