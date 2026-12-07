@@ -776,3 +776,35 @@ test('mergeDb não devolve à lixeira um registro restaurado', () => {
   assert.equal(merged.applications[0].id, item.id);
   assert.equal(merged.trash.length, 0);
 });
+
+test('backup inclui modelos, planejamento e diário com integridade', async () => {
+  const entries = [
+    { id: 't1', kind: 'template', title: 'Modelo fictício', time: '', notes: '', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] },
+    { id: 'p1', kind: 'plan', title: 'Compromisso fictício', date: '2026-11-22', templateId: 't1', status: 'planned' },
+    { id: 'd1', kind: 'diary', date: '2026-11-22', notes: 'Anotação fictícia' },
+  ].map((entry) => ({ ...entry, updatedAt: '2026-11-22T15:00:00.000Z' }));
+  const instance = await loadApp({ ...app.blank(), personalEntries: entries });
+  const { blob } = await instance.makeBackupFile();
+  const payload = JSON.parse(await blob.text());
+  assert.deepEqual(payload.data.personalEntries, entries);
+  assert.equal(await instance.sha256Text(JSON.stringify(payload.data)), payload.integrity.dataHash);
+  assert.doesNotThrow(() => instance.validateBackup(payload.data));
+  assert.throws(() => instance.validateBackup({ ...payload.data, personalEntries: [entries[0], entries[0]] }));
+});
+
+test('sincronização de itens pessoais preserva edição e exclusão', () => {
+  const initial = { id: 'd1', kind: 'diary', date: '2026-11-22', notes: 'Antiga', updatedAt: '2026-11-22T15:00:00.000Z' };
+  const newer = { ...initial, notes: 'Nova', updatedAt: '2026-11-22T16:00:00.000Z' };
+  const deleted = { type: 'personalEntries', id: 'd1', deletedAt: '2026-11-22T17:00:00.000Z' };
+  assert.equal(app.mergeDb({ personalEntries: [initial] }, { personalEntries: [newer] }).personalEntries[0].notes, 'Nova');
+  assert.equal(app.mergeDb({ personalEntries: [newer] }, { deleted: [deleted] }).personalEntries.length, 0);
+});
+
+test('sincronização não reabre planejamento que já possui aplicação registrada', () => {
+  const plan = { id: 'p1', kind: 'plan', title: 'Compromisso fictício', date: '2026-11-22', status: 'recorded', updatedAt: '2026-11-22T15:00:00.000Z' };
+  const application = { id: 'p1', date: plan.date, updatedAt: plan.updatedAt, compounds: [{ name: 'A', dose: 1, unit: 'mg' }] };
+  const stale = { ...plan, status: 'planned', date: '2026-11-23', updatedAt: '2026-11-22T16:00:00.000Z' };
+  const merged = app.mergeDb({ applications: [application], personalEntries: [plan] }, { personalEntries: [stale] });
+  assert.equal(merged.applications.length, 1);
+  assert.equal(merged.personalEntries[0].status, 'recorded');
+});

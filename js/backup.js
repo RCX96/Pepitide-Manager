@@ -1,4 +1,4 @@
-import { BACKUP_META_KEY, CYCLE_ID_RE, KEY, db, supabaseUser, updateDb } from './state.js';
+import { BACKUP_META_KEY, CYCLE_ID_RE, KEY, blank, db, supabaseUser, updateDb } from './state.js';
 import { markPendingPush, scheduleCloudSync } from './sync.js';
 import { confirmDialog, promptDialog, render, showToast, syncNav } from './ui.js';
 import { $, base64ToBytes, bytesToBase64, esc, save, strictDate, today } from './util.js';

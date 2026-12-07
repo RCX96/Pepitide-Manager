@@ -171,6 +171,15 @@ export function mergeDb(local, cloud) {
     result[type] = merged;
   }
 
+  // A conversão usa o mesmo ID no planejamento e na aplicação. Uma edição
+  // concorrente do planejamento não pode reabrir um registro já realizado.
+  const recordedIds = new Set(result.applications.map((entry) => entry.id));
+  result.personalEntries = result.personalEntries.map((entry) =>
+    entry.kind === 'plan' && recordedIds.has(entry.id) && entry.status !== 'recorded'
+      ? { ...entry, status: 'recorded' }
+      : entry,
+  );
+
   const trashMap = new Map();
   for (const t of [...(local.trash || []), ...(cloud.trash || [])]) {
     if (!trashMap.has(t.trashId)) {
