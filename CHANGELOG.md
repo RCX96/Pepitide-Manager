@@ -6,6 +6,7 @@
 - Adiciona versões locais opcionais, exportáveis com checksum, e disponibilidade de cópias na tela de recuperação.
 - Melhora a sincronização por mesclagem antes do envio e controle otimista de concorrência; mantém alterações pendentes quando outro dispositivo grava primeiro.
 - Executa toda a suíte E2E no CI e antes de publicar; limita o servidor de homologação a localhost e impede deploy de branches diferentes da main.
+
 ## 2.40.5
 
 - **Calendário:** seleciona a data de hoje ao abrir o app e ao voltar ao Início, mantendo a preferência de visualização por mês ou semana.
