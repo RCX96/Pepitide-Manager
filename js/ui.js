@@ -7,7 +7,7 @@ import {
   decorateCalendarCompounds,
   resetCalendarDate,
 } from './calendar.js';
-import { cycles } from './cycles.js';
+import { cycles, renderCycleCard } from './cycles.js';
 import { reports } from './reports.js';
 import {
   CYCLE_ID_RE,
@@ -33,9 +33,7 @@ import { cloudSyncPanel, hasPendingPush } from './sync.js';
 import {
   $,
   compoundHistory,
-  cycleDuration,
   dateFmt,
-  dayCount,
   esc,
   rememberedCompoundNames,
   save,
@@ -620,7 +618,6 @@ export function todayBlock() {
 export function home() {
   const active = db.cycles.filter((x) => x.status === 'active' && CYCLE_ID_RE.test(x.id));
   const paused = db.cycles.filter((x) => x.status === 'paused' && CYCLE_ID_RE.test(x.id));
-  const tDate = today();
 
   return `${todayBlock()}
   <div class="grid">
@@ -633,30 +630,7 @@ export function home() {
     <h2>Tempo dos ciclos</h2>
     ${
       active.length || paused.length
-        ? [...active, ...paused]
-            .map((c) => {
-              const durDays = dayCount(c.start, tDate);
-              const remaining = c.end && c.end > tDate ? dayCount(tDate, c.end) - 1 : 0;
-              const totalPlanned = c.end ? dayCount(c.start, c.end) : 0;
-              const pct =
-                totalPlanned > 0 ? Math.min(100, Math.round((durDays / totalPlanned) * 100)) : 100;
-              return `<div class="item">
-                <div class="row between">
-                  <b>${esc(c.name)}</b>
-                  <span class="pill ${c.status}">${c.status === 'paused' ? 'Pausado' : 'Em andamento'}</span>
-                </div>
-                <p><strong>${cycleDuration(c)}</strong> <span class="muted">• desde ${dateFmt(c.start)}</span></p>
-                <div class="cycle-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do ciclo ${esc(c.name)}">
-                  <div class="cycle-progress-fill" style="width:${pct}%;"></div>
-                </div>
-                ${remaining > 0 ? `<p class="muted">Faltam ${remaining} dias</p>` : ''}
-                <div class="row">
-                  ${button(c.status === 'paused' ? 'Retomar ciclo' : 'Pausar ciclo', c.status === 'paused' ? 'resume-cycle' : 'pause-cycle', c.id)}
-                  ${button('Ver ciclo', 'set-tab', 'ciclos')}
-                </div>
-              </div>`;
-            })
-            .join('')
+        ? `<div class="cycle-card-grid">${[...active, ...paused].map((cycle) => renderCycleCard(cycle, { compact: true })).join('')}</div>`
         : emptyState('Nenhum ciclo em andamento ou pausado.', 'Criar ciclo', 'set-tab', 'ciclos')
     }
   </div>`;

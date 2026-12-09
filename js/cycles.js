@@ -15,7 +15,11 @@ function pausePeriod(pause) {
     : `${dateFmt(pause.start)} (em andamento)`;
 }
 
-export function cycleDetails(x) {
+function cycleFact(label, value, key) {
+  return `<div class="cycle-fact" data-fact="${key}"><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+}
+
+export function cycleDetails(x, { compact = false } = {}) {
   const todayDate = today(),
     stop = x.status === 'finished' ? x.end || todayDate : todayDate;
   const total = dayCount(x.start, stop);
@@ -32,44 +36,80 @@ export function cycleDetails(x) {
     .sort();
   const appCount = applicationDates.length;
 
-  const durDays = dayCount(x.start, todayDate);
-  const remaining = x.end && x.end > todayDate ? dayCount(todayDate, x.end) - 1 : 0;
-  const totalPlanned = x.end ? dayCount(x.start, x.end) : 0;
-  const pct =
+  const finished = x.status === 'finished';
+  const hasEnd = Boolean(x.end);
+  const totalPlanned = hasEnd && !finished ? dayCount(x.start, x.end) : 0;
+  const pct = totalPlanned > 0 ? Math.min(100, Math.round((total / totalPlanned) * 100)) : 0;
+  const remaining = hasEnd && x.end > todayDate ? dayCount(todayDate, x.end) - 1 : 0;
+  const progress =
     totalPlanned > 0
-      ? Math.min(100, Math.round((durDays / totalPlanned) * 100))
-      : x.status === 'finished'
-        ? 100
-        : 100;
+      ? `<div class="cycle-timeline">
+      <div class="cycle-timeline-heading"><span>Prazo planejado</span><strong>${pct}%</strong></div>
+      <progress class="cycle-progress" value="${pct}" max="100" aria-label="Progresso do ciclo ${esc(x.name)}"></progress>
+      <p class="muted">${x.start > todayDate ? 'Aguardando início' : remaining > 0 ? `Falta${remaining === 1 ? '' : 'm'} ${remaining} dia${remaining === 1 ? '' : 's'}` : 'Prazo planejado atingido'}</p>
+    </div>`
+      : '';
 
-  return `<p><strong>${active} dias ativos</strong> <span class="muted">• ${total} dias corridos • ${appCount} aplicação(ões)</span></p>
-  <div class="cycle-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do ciclo ${esc(x.name)}">
-    <div class="cycle-progress-fill" style="width:${pct}%;"></div>
-  </div>
-  ${remaining > 0 ? `<p class="muted">Faltam ${remaining} dias</p>` : ''}
-  <p class="muted">Início: ${dateFmt(x.start)}${x.status === 'finished' && x.end ? ' • Término: ' + dateFmt(x.end) : ''}</p>
-  ${appCount ? `<p>Primeira aplicação: ${dateFmt(applicationDates[0])} • Última aplicação: ${dateFmt(applicationDates.at(-1))}</p>` : ''}
-  ${periods ? `<details data-details-key="cycle-pauses-${esc(x.id)}"><summary>Pausas (${(x.pauses || []).length})</summary><div class="item">${periods}</div></details>` : ''}`;
+  const stats = [
+    cycleFact('Dias ativos', active, 'active-days'),
+    cycleFact('Aplicações', appCount, 'applications'),
+  ];
+  // Sem pausas, dias ativos e corridos representam o mesmo número.
+  if (total !== active) {
+    stats.splice(1, 0, cycleFact('Dias corridos', total, 'elapsed-days'));
+  }
+  const dates = [
+    cycleFact('Início', dateFmt(x.start), 'start'),
+    cycleFact(
+      finished ? 'Término' : 'Previsão de término',
+      hasEnd ? dateFmt(x.end) : 'Não definido',
+      'end',
+    ),
+  ];
+
+  if (!compact && appCount) {
+    const first = applicationDates[0];
+    const last = applicationDates.at(-1);
+    if (first === last) {
+      dates.push(
+        cycleFact(
+          appCount === 1 ? 'Data da aplicação' : 'Data das aplicações',
+          dateFmt(first),
+          'application-date',
+        ),
+      );
+    } else {
+      dates.push(cycleFact('Primeira aplicação', dateFmt(first), 'first-application'));
+      dates.push(cycleFact('Última aplicação', dateFmt(last), 'last-application'));
+    }
+  }
+
+  return `<dl class="cycle-stats" aria-label="Resumo do ciclo">${stats.join('')}</dl>
+  <dl class="cycle-dates" aria-label="Datas do ciclo">${dates.join('')}</dl>
+  ${progress}
+  ${!compact && periods ? `<details class="cycle-pauses" data-details-key="cycle-pauses-${esc(x.id)}"><summary>Pausas (${(x.pauses || []).length})</summary><div class="cycle-pause-list">${periods}</div></details>` : ''}`;
 }
 
-export function renderCycleCard(x) {
+export function renderCycleCard(x, { compact = false } = {}) {
   const statusLabel =
     x.status === 'active' ? 'Em andamento' : x.status === 'paused' ? 'Pausado' : 'Finalizado';
-  return `<div class="item">
-    <div class="row between">
-      <b>${esc(x.name)}</b>
-      <span class="pill ${x.status}">${statusLabel}</span>
-    </div>
-    ${cycleDetails(x)}
-    <p>${esc(x.notes || '')}</p>
-    <div class="row">
-      ${button('Ver aplicações', 'cycle-history', x.id)}
+  const notes = String(x.notes || '').trim();
+  const actions = compact
+    ? `${button('Ver ciclo', 'set-tab', 'ciclos', 'cycle-action-main')}${button(x.status === 'paused' ? 'Retomar ciclo' : 'Pausar ciclo', x.status === 'paused' ? 'resume-cycle' : 'pause-cycle', x.id)}`
+    : `${button('Ver aplicações', 'cycle-history', x.id, 'cycle-action-main')}
       ${button('Editar', 'edit-cycle', x.id)}
       ${x.status === 'active' ? button('Pausar', 'pause-cycle', x.id) : x.status === 'paused' ? button('Retomar', 'resume-cycle', x.id) : button('Reabrir', 'resume-cycle', x.id)}
       ${x.status !== 'finished' ? button('Finalizar', 'finish-cycle', x.id) : ''}
-      ${button('Excluir', 'delete-cycle', x.id, 'danger')}
+      ${button('Excluir', 'delete-cycle', x.id, 'danger')}`;
+  return `<article class="item cycle-card${compact ? ' cycle-card-compact' : ''}" data-cycle-id="${esc(x.id)}">
+    <div class="cycle-card-header">
+      <h3>${esc(x.name)}</h3>
+      <span class="pill ${x.status}">${statusLabel}</span>
     </div>
-  </div>`;
+    ${cycleDetails(x, { compact })}
+    ${!compact && notes ? `<div class="cycle-notes"><span>Observações</span><p>${esc(notes)}</p></div>` : ''}
+    <div class="cycle-card-actions">${actions}</div>
+  </article>`;
 }
 
 export function cycles() {
@@ -84,11 +124,13 @@ export function cycles() {
   if (!validCycles.length) {
     listHTML = emptyState('Nenhum ciclo salvo.', 'Criar o primeiro ciclo', 'set-tab', 'ciclos');
   } else {
-    listHTML = ongoing.map(renderCycleCard).join('');
+    listHTML = ongoing.length
+      ? `<div class="cycle-card-grid">${ongoing.map((cycle) => renderCycleCard(cycle)).join('')}</div>`
+      : '';
     if (finished.length) {
       listHTML += `<details class="finished-cycles" data-details-key="finished-cycles">
         <summary>Ciclos finalizados (${finished.length})</summary>
-        ${finished.map(renderCycleCard).join('')}
+        <div class="cycle-card-grid">${finished.map((cycle) => renderCycleCard(cycle)).join('')}</div>
       </details>`;
     }
   }

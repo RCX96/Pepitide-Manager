@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2.41.3
+
+- **Ciclos em andamento:** organiza os cartões de resumo e de gerenciamento em blocos de indicadores, datas e ações, com grade no desktop e empilhamento no celular.
+- **Sem informações repetidas:** dias corridos são exibidos apenas quando diferem dos dias ativos; aplicações na mesma data compartilham um único campo.
+- **Progresso:** destaca o prazo planejado somente quando há data de término definida, sem alterar os registros ou o cálculo dos dias ativos.
+- **Ações preservadas:** gerenciamento, histórico, pausas e observações continuam acessíveis.
+
 ## 2.41.2
 
 - **Calendário desktop:** exibe cartões de registros por dia, com horários ordenados, nomes dos compostos completos e total de aplicações. A visualização mensal e semanal destaca os registros e oferece detalhes ao selecionar a data.
