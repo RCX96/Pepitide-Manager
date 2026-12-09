@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.41.4
+
+- **Novo ciclo:** exibe somente o botão de cadastro na página Ciclos, seguindo o padrão de Aplicações. O formulário aparece ao clicar.
+- **Cadastro e edição:** abre os campos em popup, com fechamento por Cancelar, Escape ou clique fora, foco acessível e adaptação ao celular.
+- **Integridade:** preserva os dados quando o salvamento falha e verifica alterações concorrentes durante a edição.
+
 ## 2.41.3
 
 - **Ciclos em andamento:** organiza os cartões de resumo e de gerenciamento em blocos de indicadores, datas e ações, com grade no desktop e empilhamento no celular.
