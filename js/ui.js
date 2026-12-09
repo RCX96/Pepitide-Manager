@@ -257,6 +257,7 @@ export const VALID_TABS = ['inicio', 'aplicacoes', 'ciclos', 'relatorios', 'conf
 export function setTab(t, pushHistory = true) {
   const next = VALID_TABS.includes(t) ? t : 'inicio';
   $('appFormDialog')?.close();
+  $('cycleFormDialog')?.close();
   updateTab(next);
   if (next === 'inicio') {
     resetCalendarDate();
@@ -597,7 +598,7 @@ export function todayBlock() {
 
   const primaryBtn = activeCycles.length
     ? button('Registrar aplicação', 'new-app', '', 'primary')
-    : button('Criar ciclo', 'set-tab', 'ciclos', 'primary');
+    : button('Criar ciclo', 'new-cycle', '', 'primary');
   const repeatBtn = lastApp ? button('Repetir último registro', 'quick-register') : '';
 
   return `<div class="panel today-panel">
@@ -631,7 +632,7 @@ export function home() {
     ${
       active.length || paused.length
         ? `<div class="cycle-card-grid">${[...active, ...paused].map((cycle) => renderCycleCard(cycle, { compact: true })).join('')}</div>`
-        : emptyState('Nenhum ciclo em andamento ou pausado.', 'Criar ciclo', 'set-tab', 'ciclos')
+        : emptyState('Nenhum ciclo em andamento ou pausado.', 'Criar ciclo', 'new-cycle')
     }
   </div>`;
 }

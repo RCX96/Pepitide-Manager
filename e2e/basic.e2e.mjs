@@ -17,6 +17,7 @@ test('navega entre as abas principais', async ({ page }) => {
 test('cria um ciclo e registra uma aplicação', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /ciclos/i }).click();
+  await page.getByRole('button', { name: '+ Novo ciclo', exact: true }).click();
   await page.locator('input[name="name"]').fill('Ciclo E2E');
   await page.getByRole('button', { name: 'Salvar ciclo' }).click();
   await expect(page.getByText('Ciclo E2E')).toBeVisible();
@@ -52,6 +53,7 @@ test('abre a aba pela URL e volta com o botão do navegador', async ({ page }) =
 
 test('editar aplicação foca o primeiro campo do formulário', async ({ page }) => {
   await page.goto('/?tab=ciclos');
+  await page.getByRole('button', { name: '+ Novo ciclo', exact: true }).click();
   await page.locator('input[name="name"]').fill('Ciclo foco');
   await page.getByRole('button', { name: 'Salvar ciclo' }).click();
   await page.goto('/?tab=aplicacoes');
@@ -70,6 +72,7 @@ test('editar aplicação foca o primeiro campo do formulário', async ({ page })
 
 test('validação inline marca o campo inválido', async ({ page }) => {
   await page.goto('/?tab=ciclos');
+  await page.getByRole('button', { name: '+ Novo ciclo', exact: true }).click();
   await page.locator('input[name="name"]').fill('Ciclo validação');
   await page.getByRole('button', { name: 'Salvar ciclo' }).click();
   await page.goto('/?tab=aplicacoes');
@@ -78,7 +81,9 @@ test('validação inline marca o campo inválido', async ({ page }) => {
   await dialog.locator('select[name="cycleId"]').selectOption({ label: 'Ciclo validação' });
   await dialog.getByRole('button', { name: /Salvar aplicação/ }).click();
   await expect(dialog.locator('#compoundName0')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByText('Preencha o nome e uma dose maior que zero para cada composto.').first()).toBeVisible();
+  await expect(
+    page.getByText('Preencha o nome e uma dose maior que zero para cada composto.').first(),
+  ).toBeVisible();
 });
 
 test('mostra e esconde o aviso de offline', async ({ page }) => {
@@ -294,8 +299,8 @@ test('botão da página inicial abre o formulário em popup', async ({ page }) =
   await dialog.locator('select[name="cycleId"]').selectOption({ label: 'Ciclo popup' });
   await dialog.getByRole('button', { name: 'Salvar aplicação' }).click();
   await expect(dialog).toBeHidden();
-  const saved = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('peptide-manager-v1')).applications,
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('peptide-manager-v1')).applications,
   );
   expect(saved.some((a) => a.compounds.some((c) => c.name === 'Popup'))).toBe(true);
 });
