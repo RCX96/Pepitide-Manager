@@ -459,6 +459,21 @@ test('renderização de ciclos utiliza data-action e data-id sem onclick inline'
   assert.equal(rendered.includes('<script>'), false);
 });
 
+test('a página de ciclos não exibe o formulário até solicitar um novo ciclo', async () => {
+  const testApp = await loadApp();
+  const rendered = testApp.cycles();
+  assert.match(rendered, /data-action="new-cycle"/);
+  assert.doesNotMatch(rendered, /data-form="cycle"/);
+  const form = testApp.cycleFormHTML({
+    id: 'abc-123',
+    name: 'Ciclo <teste>',
+    notes: 'Nota <teste>',
+  });
+  assert.match(form, /data-cycle-id="abc-123"/);
+  assert.match(form, /Ciclo &lt;teste&gt;/);
+  assert.doesNotMatch(form, /<teste>/);
+});
+
 test('handleAction gerencia eventos via delegação de data-action e data-id', async () => {
   const testApp = await loadApp();
   testApp.db.cycles = [
@@ -690,7 +705,9 @@ test('syncWithCloud não faz nada sem conta conectada', async () => {
 
 test('runMigrations preenche updatedAt, deleted e schemaVersion', async () => {
   const result = app.runMigrations({
-    applications: [{ id: 'a1', date: '2026-11-01', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] }],
+    applications: [
+      { id: 'a1', date: '2026-11-01', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] },
+    ],
     cycles: [],
     weights: [],
   });
@@ -726,14 +743,24 @@ test('validateBackup recusa backup de versão futura', async () => {
 test('mergeDb mantém o registro com updatedAt mais recente', async () => {
   const local = {
     applications: [
-      { id: 'a1', date: '2026-11-01', updatedAt: '2026-11-01T10:00:00Z', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] },
+      {
+        id: 'a1',
+        date: '2026-11-01',
+        updatedAt: '2026-11-01T10:00:00Z',
+        compounds: [{ name: 'A', dose: 1, unit: 'mg' }],
+      },
     ],
     cycles: [],
     weights: [],
   };
   const cloud = {
     applications: [
-      { id: 'a1', date: '2026-11-01', updatedAt: '2026-11-02T10:00:00Z', compounds: [{ name: 'B', dose: 1, unit: 'mg' }] },
+      {
+        id: 'a1',
+        date: '2026-11-01',
+        updatedAt: '2026-11-02T10:00:00Z',
+        compounds: [{ name: 'B', dose: 1, unit: 'mg' }],
+      },
     ],
     cycles: [],
     weights: [],
@@ -746,7 +773,12 @@ test('mergeDb mantém o registro com updatedAt mais recente', async () => {
 test('mergeDb remove registro com tombstone mais recente', async () => {
   const local = {
     applications: [
-      { id: 'a1', date: '2026-11-01', updatedAt: '2026-11-01T10:00:00Z', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] },
+      {
+        id: 'a1',
+        date: '2026-11-01',
+        updatedAt: '2026-11-01T10:00:00Z',
+        compounds: [{ name: 'A', dose: 1, unit: 'mg' }],
+      },
     ],
     cycles: [],
     weights: [],
@@ -779,8 +811,22 @@ test('mergeDb não devolve à lixeira um registro restaurado', () => {
 
 test('backup inclui modelos, planejamento e diário com integridade', async () => {
   const entries = [
-    { id: 't1', kind: 'template', title: 'Modelo fictício', time: '', notes: '', compounds: [{ name: 'A', dose: 1, unit: 'mg' }] },
-    { id: 'p1', kind: 'plan', title: 'Compromisso fictício', date: '2026-11-22', templateId: 't1', status: 'planned' },
+    {
+      id: 't1',
+      kind: 'template',
+      title: 'Modelo fictício',
+      time: '',
+      notes: '',
+      compounds: [{ name: 'A', dose: 1, unit: 'mg' }],
+    },
+    {
+      id: 'p1',
+      kind: 'plan',
+      title: 'Compromisso fictício',
+      date: '2026-11-22',
+      templateId: 't1',
+      status: 'planned',
+    },
     { id: 'd1', kind: 'diary', date: '2026-11-22', notes: 'Anotação fictícia' },
   ].map((entry) => ({ ...entry, updatedAt: '2026-11-22T15:00:00.000Z' }));
   const instance = await loadApp({ ...app.blank(), personalEntries: entries });
@@ -789,22 +835,57 @@ test('backup inclui modelos, planejamento e diário com integridade', async () =
   assert.deepEqual(payload.data.personalEntries, entries);
   assert.equal(await instance.sha256Text(JSON.stringify(payload.data)), payload.integrity.dataHash);
   assert.doesNotThrow(() => instance.validateBackup(payload.data));
-  assert.throws(() => instance.validateBackup({ ...payload.data, personalEntries: [entries[0], entries[0]] }));
+  assert.throws(() =>
+    instance.validateBackup({ ...payload.data, personalEntries: [entries[0], entries[0]] }),
+  );
 });
 
 test('sincronização de itens pessoais preserva edição e exclusão', () => {
-  const initial = { id: 'd1', kind: 'diary', date: '2026-11-22', notes: 'Antiga', updatedAt: '2026-11-22T15:00:00.000Z' };
+  const initial = {
+    id: 'd1',
+    kind: 'diary',
+    date: '2026-11-22',
+    notes: 'Antiga',
+    updatedAt: '2026-11-22T15:00:00.000Z',
+  };
   const newer = { ...initial, notes: 'Nova', updatedAt: '2026-11-22T16:00:00.000Z' };
   const deleted = { type: 'personalEntries', id: 'd1', deletedAt: '2026-11-22T17:00:00.000Z' };
-  assert.equal(app.mergeDb({ personalEntries: [initial] }, { personalEntries: [newer] }).personalEntries[0].notes, 'Nova');
-  assert.equal(app.mergeDb({ personalEntries: [newer] }, { deleted: [deleted] }).personalEntries.length, 0);
+  assert.equal(
+    app.mergeDb({ personalEntries: [initial] }, { personalEntries: [newer] }).personalEntries[0]
+      .notes,
+    'Nova',
+  );
+  assert.equal(
+    app.mergeDb({ personalEntries: [newer] }, { deleted: [deleted] }).personalEntries.length,
+    0,
+  );
 });
 
 test('sincronização não reabre planejamento que já possui aplicação registrada', () => {
-  const plan = { id: 'p1', kind: 'plan', title: 'Compromisso fictício', date: '2026-11-22', status: 'recorded', updatedAt: '2026-11-22T15:00:00.000Z' };
-  const application = { id: 'p1', date: plan.date, updatedAt: plan.updatedAt, compounds: [{ name: 'A', dose: 1, unit: 'mg' }] };
-  const stale = { ...plan, status: 'planned', date: '2026-11-23', updatedAt: '2026-11-22T16:00:00.000Z' };
-  const merged = app.mergeDb({ applications: [application], personalEntries: [plan] }, { personalEntries: [stale] });
+  const plan = {
+    id: 'p1',
+    kind: 'plan',
+    title: 'Compromisso fictício',
+    date: '2026-11-22',
+    status: 'recorded',
+    updatedAt: '2026-11-22T15:00:00.000Z',
+  };
+  const application = {
+    id: 'p1',
+    date: plan.date,
+    updatedAt: plan.updatedAt,
+    compounds: [{ name: 'A', dose: 1, unit: 'mg' }],
+  };
+  const stale = {
+    ...plan,
+    status: 'planned',
+    date: '2026-11-23',
+    updatedAt: '2026-11-22T16:00:00.000Z',
+  };
+  const merged = app.mergeDb(
+    { applications: [application], personalEntries: [plan] },
+    { personalEntries: [stale] },
+  );
   assert.equal(merged.applications.length, 1);
   assert.equal(merged.personalEntries[0].status, 'recorded');
 });
@@ -812,36 +893,62 @@ test('sincronização não reabre planejamento que já possui aplicação regist
 function mockCloud(initial, { conflict = false, duringWrite = () => {} } = {}) {
   let remote = structuredClone(initial);
   return {
-    get remote() { return remote; },
+    get remote() {
+      return remote;
+    },
     from(table) {
       assert.equal(table, 'user_data');
       let payload;
       let revision;
       const builder = {
-        eq(field, value) { if (field === 'updated_at') revision = value; return this; },
-        is(field, value) { if (field === 'updated_at') revision = value; return this; },
-        update(next) { payload = structuredClone(next); return this; },
+        eq(field, value) {
+          if (field === 'updated_at') revision = value;
+          return this;
+        },
+        is(field, value) {
+          if (field === 'updated_at') revision = value;
+          return this;
+        },
+        update(next) {
+          payload = structuredClone(next);
+          return this;
+        },
         select() {
           if (!payload) return this;
           duringWrite();
-          if (conflict || revision !== remote.updated_at) return Promise.resolve({ data: [], error: null });
+          if (conflict || revision !== remote.updated_at)
+            return Promise.resolve({ data: [], error: null });
           remote = payload;
           return Promise.resolve({ data: [{ user_id: remote.user_id }], error: null });
         },
-        async maybeSingle() { return { data: structuredClone(remote), error: null }; },
-        async insert(next) { remote = structuredClone(next); return { error: null }; },
+        async maybeSingle() {
+          return { data: structuredClone(remote), error: null };
+        },
+        async insert(next) {
+          remote = structuredClone(next);
+          return { error: null };
+        },
       };
       return builder;
     },
   };
 }
 
-const note = (id, notes) => ({ id, kind: 'diary', date: '2026-11-22', notes, updatedAt: '2026-11-22T15:00:00.000Z' });
+const note = (id, notes) => ({
+  id,
+  kind: 'diary',
+  date: '2026-11-22',
+  notes,
+  updatedAt: '2026-11-22T15:00:00.000Z',
+});
 
 test('envio mescla registros pessoais remotos sem apagar os registros locais', async () => {
   const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
   const testApp = await loadApp(local);
-  const client = mockCloud({ data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] }, updated_at: '2026-11-22T16:00:00.000Z' });
+  const client = mockCloud({
+    data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] },
+    updated_at: '2026-11-22T16:00:00.000Z',
+  });
   testApp.updateSupabaseClient(client);
   testApp.updateSupabaseUser({ id: 'u1' });
   testApp.markPendingPush();
@@ -854,7 +961,13 @@ test('envio mescla registros pessoais remotos sem apagar os registros locais', a
 test('envio concorrente rejeita sobrescrita e mantém alteração pendente', async () => {
   const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
   const testApp = await loadApp(local);
-  const client = mockCloud({ data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] }, updated_at: '2026-11-22T16:00:00.000Z' }, { conflict: true });
+  const client = mockCloud(
+    {
+      data: { ...app.blank(), personalEntries: [note('b', 'Remoto')] },
+      updated_at: '2026-11-22T16:00:00.000Z',
+    },
+    { conflict: true },
+  );
   testApp.updateSupabaseClient(client);
   testApp.updateSupabaseUser({ id: 'u1' });
   testApp.markPendingPush();
@@ -868,7 +981,10 @@ test('edição local durante envio não é substituída nem perde marca pendente
   const local = { ...app.blank(), personalEntries: [note('a', 'Local')] };
   const testApp = await loadApp(local);
   const edited = { ...local, personalEntries: [note('a', 'Editada durante envio')] };
-  const client = mockCloud({ data: app.blank(), updated_at: '2026-11-22T16:00:00.000Z' }, { duringWrite: () => testApp.updateDb(edited) });
+  const client = mockCloud(
+    { data: app.blank(), updated_at: '2026-11-22T16:00:00.000Z' },
+    { duringWrite: () => testApp.updateDb(edited) },
+  );
   testApp.updateSupabaseClient(client);
   testApp.updateSupabaseUser({ id: 'u1' });
   testApp.markPendingPush();

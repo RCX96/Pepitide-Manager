@@ -43,7 +43,7 @@ import {
   verifyLocalData,
 } from './backup.js';
 import { calMove, calSelect, calSetView, calToday } from './calendar.js';
-import { changeCycleStatus, removeCyclePause, submitCycle } from './cycles.js';
+import { changeCycleStatus, openCycleForm, removeCyclePause, submitCycle } from './cycles.js';
 import { removeLock, setLock, unlockApp } from './lock.js';
 import { exportApplicationHistoryCSV, exportReportCSV, reportSet } from './reports.js';
 import {
@@ -51,9 +51,9 @@ import {
   appDraft,
   compounds,
   editing,
+  tab,
   updateAppDraft,
   updateCatalogFilter,
-  updateEditing,
   updateHistoryCompound,
   updateReportCycle,
   updateReportFrom,
@@ -75,7 +75,6 @@ import {
   applyTheme,
   confirmDelete,
   confirmDialog,
-  focusFirstFormField,
   promptDialog,
   render,
   setTab,
@@ -105,6 +104,13 @@ export async function handleAction(e) {
   switch (action) {
     case 'new-app':
       openAppForm();
+      break;
+    case 'new-cycle':
+      if (tab !== 'ciclos') {
+        setTab('ciclos');
+        document.querySelector('.new-cycle-button')?.focus();
+      }
+      openCycleForm();
       break;
     case 'set-tab':
       if (id) {
@@ -268,15 +274,11 @@ export async function handleAction(e) {
       break;
     case 'edit-cycle':
       if (id && CYCLE_ID_RE.test(id)) {
-        updateEditing(id);
-        render();
-        focusFirstFormField();
+        openCycleForm(id);
       }
       break;
     case 'cancel-cycle':
-      updateEditing(null);
-      render();
-      syncNav();
+      document.getElementById('cycleFormDialog')?.close();
       break;
     case 'remove-cycle-pause':
       if (id) {

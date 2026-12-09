@@ -1329,7 +1329,8 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
-.new-app-button {
+.new-app-button,
+.new-cycle-button {
   width: 100%;
   min-height: 56px;
   margin-bottom: var(--space-4);
@@ -1431,6 +1432,12 @@ footer {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     border-bottom: none;
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  dialog.cycle-form-dialog {
+    position: fixed;
+    width: 100%;
+    max-height: calc(100dvh - 16px);
   }
 }
 

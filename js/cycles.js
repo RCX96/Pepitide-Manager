@@ -1,9 +1,10 @@
-import { CYCLE_ID_RE, db, editing, updateEditing } from './state.js';
+import { CYCLE_ID_RE, db } from './state.js';
 import {
   button,
   clearFieldErrors,
   confirmDialog,
   emptyState,
+  render,
   setFieldError,
   showToast,
 } from './ui.js';
@@ -113,7 +114,6 @@ export function renderCycleCard(x, { compact = false } = {}) {
 }
 
 export function cycles() {
-  const c = editing ? db.cycles.find((x) => x.id === editing && CYCLE_ID_RE.test(x.id)) : null;
   const validCycles = db.cycles.filter(
     (x) => x && typeof x.id === 'string' && CYCLE_ID_RE.test(x.id),
   );
@@ -122,7 +122,7 @@ export function cycles() {
 
   let listHTML = '';
   if (!validCycles.length) {
-    listHTML = emptyState('Nenhum ciclo salvo.', 'Criar o primeiro ciclo', 'set-tab', 'ciclos');
+    listHTML = emptyState('Nenhum ciclo salvo.');
   } else {
     listHTML = ongoing.length
       ? `<div class="cycle-card-grid">${ongoing.map((cycle) => renderCycleCard(cycle)).join('')}</div>`
@@ -136,14 +136,22 @@ export function cycles() {
   }
 
   return `<h1>Ciclos salvos</h1>
+  ${button('+ Novo ciclo', 'new-cycle', '', 'primary new-cycle-button', ' aria-haspopup="dialog"')}
   <div class="panel">
-    <h2>${c ? 'Editar ciclo' : 'Novo ciclo'}</h2>
-    <form data-form="cycle">
+    <h2>Meus ciclos</h2>
+    ${listHTML}
+  </div>`;
+}
+
+export function cycleFormHTML(c = null) {
+  return `<div class="panel app-form-panel">
+    <h2 id="cycleFormTitle">${c ? 'Editar ciclo' : 'Novo ciclo'}</h2>
+    <form data-form="cycle" data-cycle-id="${esc(c?.id || '')}" data-cycle-revision="${esc(c?.updatedAt || '')}">
       <label for="cycleName">Nome</label>
       <input id="cycleName" name="name" required value="${esc(c?.name || '')}" placeholder="Ex.: Ciclo de novembro">
       <div class="two">
-        <div><label for="cycleStart">Data de início</label><input id="cycleStart" type="date" name="start" required value="${c?.start || today()}"></div>
-        <div><label for="cycleEnd">Data de término (opcional)</label><input id="cycleEnd" type="date" name="end" value="${c?.end || ''}"></div>
+        <div><label for="cycleStart">Data de início</label><input id="cycleStart" type="date" name="start" required value="${esc(c?.start || today())}"></div>
+        <div><label for="cycleEnd">Data de término (opcional)</label><input id="cycleEnd" type="date" name="end" value="${esc(c?.end || '')}"></div>
       </div>
       <label for="cycleStatus">Situação</label>
       <select id="cycleStatus" name="status">
@@ -153,16 +161,49 @@ export function cycles() {
       </select>
       <label for="cycleNotes">Observações</label>
       <textarea id="cycleNotes" name="notes">${esc(c?.notes || '')}</textarea>
+      <p data-save-error role="alert" hidden></p>
       <div class="row actions">
         <button type="submit" class="primary">Salvar ciclo</button>
-        ${c ? button('Cancelar', 'cancel-cycle') : ''}
+        ${button('Cancelar', 'cancel-cycle')}
       </div>
     </form>
-  </div>
-  <div class="panel">
-    <h2>Meus ciclos</h2>
-    ${listHTML}
   </div>`;
+}
+
+export function openCycleForm(id = null) {
+  const cycle = id ? db.cycles.find((x) => x.id === id && CYCLE_ID_RE.test(x.id)) : null;
+  if (id && !cycle) {
+    return;
+  }
+  const existing = document.getElementById('cycleFormDialog');
+  if (existing?.open) {
+    return;
+  }
+  existing?.remove();
+  const opener = document.activeElement;
+  const dlg = document.createElement('dialog');
+  dlg.id = 'cycleFormDialog';
+  dlg.className = 'app-form-dialog cycle-form-dialog';
+  dlg.setAttribute('aria-labelledby', 'cycleFormTitle');
+  dlg.innerHTML = `<button type="button" class="dialog-close" data-close aria-label="Fechar">×</button>${cycleFormHTML(cycle)}`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg || e.target.closest('[data-close]')) {
+      dlg.close();
+    }
+  });
+  dlg.addEventListener(
+    'close',
+    () => {
+      dlg.remove();
+      if (opener?.isConnected) {
+        opener.focus();
+      }
+    },
+    { once: true },
+  );
+  dlg.showModal();
+  dlg.querySelector('#cycleName')?.focus();
 }
 
 export async function removeCyclePause(selection) {
@@ -241,6 +282,8 @@ export function submitCycle(e) {
   e.preventDefault();
   const form = e.target;
   clearFieldErrors(form);
+  const saveError = form.querySelector('[data-save-error]');
+  saveError.hidden = true;
   const f = new FormData(form);
   if (!String(f.get('name') || '').trim()) {
     setFieldError(form, '[name="name"]', 'Informe o nome do ciclo.');
@@ -257,8 +300,21 @@ export function submitCycle(e) {
     showToast('A data final deve ser igual ou posterior ao início.', 'error');
     return;
   }
-  const old = editing ? db.cycles.find((x) => x.id === editing && CYCLE_ID_RE.test(x.id)) : null;
-  const cycleId = editing || uid();
+  const editId = form.dataset.cycleId || null;
+  const old = editId ? db.cycles.find((x) => x.id === editId && CYCLE_ID_RE.test(x.id)) : null;
+  if (editId && !old) {
+    saveError.textContent =
+      'Este ciclo não está mais disponível. Feche o formulário e confira seus ciclos.';
+    saveError.hidden = false;
+    return;
+  }
+  if (old && (old.updatedAt || '') !== form.dataset.cycleRevision) {
+    saveError.textContent =
+      'Este ciclo foi atualizado enquanto o formulário estava aberto. Feche e abra a edição novamente.';
+    saveError.hidden = false;
+    return;
+  }
+  const cycleId = editId || uid();
   if (!CYCLE_ID_RE.test(cycleId)) {
     showToast('Identificador de ciclo inválido.');
     return;
@@ -270,19 +326,28 @@ export function submitCycle(e) {
     end: f.get('end'),
     status: old?.status || 'active',
     notes: f.get('notes'),
-    pauses: old?.pauses || [],
+    pauses: (old?.pauses || []).map((pause) => ({ ...pause })),
     updatedAt: new Date().toISOString(),
   };
-  if (editing) {
-    db.cycles = db.cycles.map((x) => (x.id === editing ? item : x));
-  } else {
-    db.cycles.push(item);
-  }
   if (item.status !== f.get('status')) {
     changeCycleStatusWithoutSave(item, f.get('status'));
   }
-  updateEditing(null);
-  save();
+  const previousCycles = db.cycles;
+  db.cycles = editId
+    ? previousCycles.map((x) => (x.id === editId ? item : x))
+    : [...previousCycles, item];
+  if (!save({ renderPage: false })) {
+    db.cycles = previousCycles;
+    saveError.textContent = 'Não foi possível salvar o ciclo. Seus dados continuam no formulário.';
+    saveError.hidden = false;
+    return;
+  }
+  form.closest('dialog')?.close();
+  render();
+  const focusSelector = editId
+    ? `.cycle-card[data-cycle-id="${editId}"] [data-action="edit-cycle"]`
+    : '.new-cycle-button';
+  document.querySelector(focusSelector)?.focus();
 }
 
 export function changeCycleStatusWithoutSave(c, status) {
