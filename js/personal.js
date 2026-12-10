@@ -1,6 +1,6 @@
 import { db } from './state.js';
-import { button, confirmDialog, showToast } from './ui.js';
-import { $, dateFmt, esc, save, strictDate, today, uid } from './util.js';
+import { button, confirmDialog } from './ui.js';
+import { esc, save, strictDate, uid } from './util.js';
 
 export function personalEntries(kind) {
   return (db.personalEntries || []).filter((entry) => entry.kind === kind);
@@ -132,83 +132,6 @@ export function plannedApplicationsHTML(date) {
       })
       .join('')}
   </section>`;
-}
-
-const diaryFilters = { query: '', from: '', to: '' };
-
-function diaryEntriesHTML() {
-  const { query, from, to } = diaryFilters;
-  const term = query.trim().toLocaleLowerCase('pt-BR');
-  const entries = personalEntries('diary')
-    .filter(
-      (entry) =>
-        (!from || entry.date >= from) &&
-        (!to || entry.date <= to) &&
-        entry.notes.toLocaleLowerCase('pt-BR').includes(term),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt));
-  if (!entries.length) {
-    return `<p class="muted">${term || from || to ? 'Nenhuma anotação corresponde aos filtros.' : 'Nenhuma anotação no diário.'}</p>`;
-  }
-  return entries
-    .map(
-      (entry) => `<article class="item"><b>${dateFmt(entry.date)}</b>
-    <p>${esc(entry.notes).replaceAll('\n', '<br>')}</p>
-    <div class="row">${button('Editar anotação', 'edit-diary', entry.id)}${button('Excluir anotação', 'delete-personal', entry.id)}</div>
-    </article>`,
-    )
-    .join('');
-}
-
-export function setDiaryFilter(field, value) {
-  diaryFilters[field] = value;
-  $('diaryEntries').innerHTML = diaryEntriesHTML();
-}
-
-function diaryFields(date, notes, prefix) {
-  return `<label for="${prefix}Date">Data do diário</label><input id="${prefix}Date" name="date" type="date" required value="${esc(date)}">
-    <label for="${prefix}Notes">Observações ou sintomas</label><textarea id="${prefix}Notes" name="notes" required maxlength="5000">${esc(notes)}</textarea>`;
-}
-
-export function diaryHTML() {
-  return `<section class="panel" aria-labelledby="diaryTitle"><h2 id="diaryTitle">Diário</h2>
-    <form data-form="diary">${diaryFields(today(), '', 'diary')}
-      <button class="primary" type="submit">Salvar no diário</button></form>
-    <label for="diarySearch">Buscar no diário</label><input id="diarySearch" type="search" data-diary-filter="query" value="${esc(diaryFilters.query)}">
-    <div class="two"><div><label for="diaryFrom">Diário de</label><input id="diaryFrom" type="date" data-diary-filter="from" value="${esc(diaryFilters.from)}"></div>
-    <div><label for="diaryTo">Diário até</label><input id="diaryTo" type="date" data-diary-filter="to" value="${esc(diaryFilters.to)}"></div></div>
-    <div id="diaryEntries">${diaryEntriesHTML()}</div>
-  </section>`;
-}
-
-function saveDiary(data, existing) {
-  const date = data.get('date');
-  const notes = String(data.get('notes') || '').trim();
-  if (!strictDate(date) || !notes) {
-    return 'Informe uma data e escreva uma anotação.';
-  }
-  if (existing && !personalEntries('diary').includes(existing)) {
-    return 'A anotação mudou. Feche e tente novamente.';
-  }
-  return storePersonalEntry({ id: existing?.id || uid(), kind: 'diary', date, notes })
-    ? ''
-    : 'Não foi possível salvar a anotação. Tente novamente.';
-}
-
-export function submitDiary(form) {
-  const error = saveDiary(new FormData(form));
-  if (error) {
-    showToast(error, 'error');
-  }
-}
-
-export function editDiary(id) {
-  const entry = personalEntries('diary').find((item) => item.id === id);
-  if (entry) {
-    personalDialog('Editar anotação', diaryFields(entry.date, entry.notes, 'editDiary'), (data) =>
-      saveDiary(data, entry),
-    );
-  }
 }
 
 export async function deletePersonalEntry(id) {

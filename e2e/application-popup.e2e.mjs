@@ -427,7 +427,7 @@ test('salva e reutiliza um modelo sem criar aplicação até confirmar', async (
   expect(await stored(page)).toHaveLength(0);
 });
 
-test('planejamento só gera aplicação após confirmação e diário é independente', async ({
+test('planejamento só gera aplicação após confirmação e preserva registros legados', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
@@ -452,12 +452,29 @@ test('planejamento só gera aplicação após confirmação e diário é indepen
   await modal(page).locator('#compoundDose0').fill('1');
   await submit(page);
   await expect(page.getByText('Registrado', { exact: true })).toBeVisible();
-  await page.getByLabel('Observações ou sintomas').fill('Anotação independente');
-  await page.getByRole('button', { name: 'Salvar no diário' }).click();
+  const legacyEntry = {
+    id: 'legacy-diary',
+    kind: 'diary',
+    date,
+    notes: 'Registro legado',
+    updatedAt: '2026-11-22T15:00:00.000Z',
+  };
+  await page.evaluate(
+    ([key, entry]) => {
+      const data = JSON.parse(localStorage.getItem(key));
+      data.personalEntries ||= [];
+      data.personalEntries.push(entry);
+      localStorage.setItem(key, JSON.stringify(data));
+    },
+    [key, legacyEntry],
+  );
   await page.reload();
   expect(await stored(page)).toHaveLength(1);
   await expect(page.getByText('Registrado', { exact: true })).toBeVisible();
-  await expect(page.getByText('Anotação independente', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Diário' })).toHaveCount(0);
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).personalEntries, key),
+  ).toContainEqual(legacyEntry);
 });
 
 test('agenda remarca compromisso e abre o formulário com o modelo vinculado', async ({ page }) => {
@@ -510,33 +527,4 @@ test('agenda remarca compromisso e abre o formulário com o modelo vinculado', a
   await submit(page);
   await expect(page.getByText('Registrado', { exact: true })).toBeVisible();
   expect((await stored(page))[0].notes).toBe('Revisto pelo usuário');
-});
-
-test('diário edita a mesma anotação e combina texto com período', async ({ page }) => {
-  await seed(page);
-  await page.goto('/');
-  const diary = page.getByRole('region', { name: 'Diário' });
-  for (const [date, note] of [
-    ['2026-11-21', 'Anotação antiga'],
-    ['2026-11-22', 'Anotação nova'],
-  ]) {
-    await diary.getByLabel('Data do diário').fill(date);
-    await diary.getByLabel('Observações ou sintomas').fill(note);
-    await diary.getByRole('button', { name: 'Salvar no diário' }).click();
-  }
-  await diary.getByLabel('Buscar no diário').fill('anotação');
-  await diary.getByLabel('Diário de').fill('2026-11-22');
-  await diary.getByLabel('Diário até').fill('2026-11-22');
-  await expect(diary.locator('article')).toHaveCount(1);
-  await expect(diary.locator('article')).toContainText('Anotação nova');
-  await diary.getByRole('button', { name: 'Editar anotação' }).click();
-  const edit = page.getByRole('dialog', { name: 'Editar anotação' });
-  await edit.getByLabel('Observações ou sintomas').fill('Anotação corrigida');
-  await edit.getByRole('button', { name: 'OK' }).click();
-  await expect(diary.locator('article')).toContainText('Anotação corrigida');
-  await diary.getByLabel('Buscar no diário').fill('sem resultado');
-  await expect(diary).toContainText('Nenhuma anotação corresponde aos filtros.');
-  await page.reload();
-  await expect(diary.locator('article')).toHaveCount(2);
-  await expect(diary).toContainText('Anotação corrigida');
 });

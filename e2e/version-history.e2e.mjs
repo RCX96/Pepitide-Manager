@@ -3,15 +3,22 @@ import { readFile } from 'node:fs/promises';
 
 const key = 'peptide-manager-v1';
 
+async function createPlan(page, title) {
+  await page.getByRole('button', { name: 'Planejar aplicação' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Planejar aplicação' });
+  await dialog.getByLabel('Nome do compromisso').fill(title);
+  await dialog.getByRole('button', { name: 'OK' }).click();
+}
+
 test('versões locais opcionais preservam três estados anteriores e permitem download', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
   await page.goto('/?tab=configuracoes');
   await page.getByRole('button', { name: 'Ativar versões locais' }).click();
   await page.getByRole('button', { name: 'INÍCIO', exact: true }).click();
   for (let index = 1; index <= 4; index++) {
-    await page.getByLabel('Observações ou sintomas').fill('Anotação fictícia ' + index);
-    await page.getByRole('button', { name: 'Salvar no diário' }).click();
+    await createPlan(page, 'Compromisso fictício ' + index);
   }
   await page.getByRole('button', { name: 'AJUSTES', exact: true }).click();
   await expect(page.getByRole('button', { name: /Baixar versão anterior/ })).toHaveCount(3);
@@ -34,13 +41,12 @@ test('versões locais opcionais preservam três estados anteriores e permitem do
 test('dados corrompidos não são sobrescritos e versões anteriores continuam disponíveis para download', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
   await page.goto('/?tab=configuracoes');
   await page.getByRole('button', { name: 'Ativar versões locais' }).click();
   await page.getByRole('button', { name: 'INÍCIO', exact: true }).click();
-  await page.getByLabel('Observações ou sintomas').fill('Anotação fictícia');
-  await page.getByRole('button', { name: 'Salvar no diário' }).click();
-  await page.getByLabel('Observações ou sintomas').fill('Anotação posterior');
-  await page.getByRole('button', { name: 'Salvar no diário' }).click();
+  await createPlan(page, 'Compromisso fictício');
+  await createPlan(page, 'Compromisso posterior');
   await page.evaluate((key) => localStorage.setItem(key, '{inválido'), key);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Recuperação de dados' })).toBeVisible();
@@ -53,7 +59,14 @@ test('dados corrompidos não são sobrescritos e versões anteriores continuam d
   await page.getByRole('button', { name: 'Importar arquivo' }).click();
   await page.getByRole('button', { name: 'Sim, excluir' }).click();
   await expect(page.getByRole('heading', { name: 'Recuperação de dados' })).toHaveCount(0);
-  await expect(page.getByText('Anotação fictícia', { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key)).personalEntries[0]?.title,
+        key,
+      ),
+    )
+    .toBe('Compromisso fictício');
   expect(await page.evaluate((key) => localStorage.getItem(key + '-pre-restore'), key)).toBe(
     '{inválido',
   );
