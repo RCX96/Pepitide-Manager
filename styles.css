@@ -441,6 +441,129 @@ main {
   box-shadow: var(--shadow-md);
 }
 
+.today-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.today-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  background: rgba(148, 163, 184, 0.05);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.today-app-info {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.today-time {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.today-app-compounds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+}
+
+.today-compound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+
+.today-app-info p {
+  margin: 4px 0 0;
+}
+
+.today-app-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .today-app {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .today-app-actions button {
+    flex: 1;
+  }
+}
+
+/* Modelos de preenchimento à vista */
+.template-panel {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.template-panel h3 {
+  margin: 0;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.template-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--space-2);
+}
+
+.template-chip {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.template-chip > button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 12px;
+}
+
+.template-chip .chip-remove {
+  border-left: 1px solid var(--line);
+  padding: 6px 9px;
+  color: var(--muted);
+}
+
+.template-chip .chip-remove:hover {
+  color: var(--danger);
+}
+
+.compound-last {
+  margin: 2px 0 6px;
+  font-size: var(--fs-xs);
+}
+
+/* Folha imprimível de um ciclo */
+.print-sheet {
+  display: none;
+}
+
 /* ── GRID E MÉTRICAS ────────────────────────────────────── */
 .grid {
   display: grid;
@@ -1816,5 +1939,78 @@ footer {
 
   body * {
     print-color-adjust: exact;
+  }
+
+  body.printing > :not(#printSheet) {
+    display: none !important;
+  }
+
+  body.printing #printSheet {
+    display: block;
+  }
+
+  .print-sheet {
+    color: #111;
+    font-size: 12pt;
+  }
+
+  .print-sheet h1 {
+    margin: 0;
+    font-size: 18pt;
+  }
+
+  .print-sheet h2 {
+    margin: 14pt 0 6pt;
+    padding-bottom: 2pt;
+    font-size: 14pt;
+    border-bottom: 1px solid #999;
+  }
+
+  .print-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12pt;
+    margin-bottom: 12pt;
+    padding-bottom: 6pt;
+    border-bottom: 2px solid #111;
+  }
+
+  .print-head p,
+  .print-date {
+    margin: 0;
+    color: #444;
+  }
+
+  .print-summary p {
+    margin: 4pt 0;
+  }
+
+  .print-summary ul {
+    margin: 4pt 0 8pt;
+    padding-left: 16pt;
+  }
+
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-sheet th,
+  .print-sheet td {
+    padding: 5pt 4pt;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #ccc;
+  }
+
+  .print-sheet thead th {
+    border-bottom: 1.5px solid #111;
+  }
+
+  .print-foot {
+    margin-top: 16pt;
+    color: #666;
+    font-size: 9pt;
   }
 }

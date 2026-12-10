@@ -405,22 +405,16 @@ test('salva e reutiliza um modelo sem criar aplicação até confirmar', async (
   await modal(page).locator('#compoundName0').fill('Composto do modelo');
   await modal(page).locator('#compoundDose0').fill('1');
   await modal(page).locator('#appNotes').fill('Revisar antes de salvar');
-  await modal(page).getByText('Modelos de preenchimento').click();
   await modal(page).getByRole('button', { name: 'Salvar como modelo' }).click();
   const prompt = page.getByRole('dialog', { name: 'Salvar modelo' });
   await prompt.getByRole('textbox').fill('Meu modelo');
   await prompt.getByRole('button', { name: 'OK' }).click();
-  await expect(modal(page).getByLabel('Modelo', { exact: true }).locator('option')).toHaveText([
-    'Escolha um modelo',
-    'Meu modelo',
-  ]);
+  await expect(modal(page).getByRole('button', { name: 'Meu modelo', exact: true })).toBeVisible();
   expect(await stored(page)).toHaveLength(0);
   await page.keyboard.press('Escape');
   await page.reload();
   await openNew(page);
-  await modal(page).getByText('Modelos de preenchimento').click();
-  await modal(page).getByLabel('Modelo', { exact: true }).selectOption({ label: 'Meu modelo' });
-  await modal(page).getByRole('button', { name: 'Usar modelo' }).click();
+  await modal(page).getByRole('button', { name: 'Meu modelo', exact: true }).click();
   await expect(modal(page).locator('#compoundName0')).toHaveValue('Composto do modelo');
   await expect(modal(page).locator('#appNotes')).toHaveValue('Revisar antes de salvar');
   await expect(modal(page).locator('#appCycle')).toHaveValue('');

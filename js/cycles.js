@@ -99,6 +99,7 @@ export function renderCycleCard(x, { compact = false } = {}) {
     ? `${button('Ver ciclo', 'set-tab', 'ciclos', 'cycle-action-main')}${button(x.status === 'paused' ? 'Retomar ciclo' : 'Pausar ciclo', x.status === 'paused' ? 'resume-cycle' : 'pause-cycle', x.id)}`
     : `${button('Ver aplicações', 'cycle-history', x.id, 'cycle-action-main')}
       ${button('Editar', 'edit-cycle', x.id)}
+      ${button('Imprimir folha', 'print-cycle', x.id)}
       ${x.status === 'active' ? button('Pausar', 'pause-cycle', x.id) : x.status === 'paused' ? button('Retomar', 'resume-cycle', x.id) : button('Reabrir', 'resume-cycle', x.id)}
       ${x.status !== 'finished' ? button('Finalizar', 'finish-cycle', x.id) : ''}
       ${button('Excluir', 'delete-cycle', x.id, 'danger')}`;
@@ -111,6 +112,75 @@ export function renderCycleCard(x, { compact = false } = {}) {
     ${!compact && notes ? `<div class="cycle-notes"><span>Observações</span><p>${esc(notes)}</p></div>` : ''}
     <div class="cycle-card-actions">${actions}</div>
   </article>`;
+}
+
+export function printCycleSheet(id) {
+  const x = db.cycles.find((c) => c.id === id && CYCLE_ID_RE.test(c.id));
+  if (!x) {
+    return;
+  }
+  const todayDate = today();
+  const stop = x.status === 'finished' ? x.end || todayDate : todayDate;
+  const statusLabel =
+    x.status === 'active' ? 'Em andamento' : x.status === 'paused' ? 'Pausado' : 'Finalizado';
+  const apps = db.applications
+    .filter((a) => a.cycleId === id)
+    .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
+  const totals = new Map();
+  for (const a of apps) {
+    for (const c of a.compounds || []) {
+      const key = `${c.name}|||${c.unit}`;
+      const item = totals.get(key) || { name: c.name, unit: c.unit, dose: 0, count: 0 };
+      item.dose += Number(c.dose) || 0;
+      item.count += 1;
+      totals.set(key, item);
+    }
+  }
+  const fmtDose = (value) => Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const totalsHTML = [...totals.values()]
+    .map(
+      (t) =>
+        `<li>${esc(t.name)}: ${fmtDose(t.dose)} ${esc(t.unit)} em ${t.count} aplicação(ões)</li>`,
+    )
+    .join('');
+  const pauses = (x.pauses || []).map((p) => `<li>${pausePeriod(p)}</li>`).join('');
+  const rows = apps
+    .map(
+      (a) =>
+        `<tr><td>${dateFmt(a.date)}</td><td>${esc(a.time || '—')}</td><td>${(a.compounds || []).map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join('<br>')}</td><td>${esc(a.notes || '')}</td></tr>`,
+    )
+    .join('');
+  document.getElementById('printSheet')?.remove();
+  const sheet = document.createElement('div');
+  sheet.id = 'printSheet';
+  sheet.className = 'print-sheet';
+  sheet.innerHTML = `<div class="print-head"><div><h1>Peptide Manager</h1><p>Folha do ciclo</p></div><p class="print-date">Emitido em ${dateFmt(todayDate)}</p></div>
+    <section class="print-summary">
+      <h2>${esc(x.name)}</h2>
+      <p><strong>Situação:</strong> ${statusLabel} &nbsp; <strong>Início:</strong> ${dateFmt(x.start)} &nbsp; <strong>${x.status === 'finished' ? 'Término' : 'Previsão de término'}:</strong> ${x.end ? dateFmt(x.end) : 'Não definido'}</p>
+      <p><strong>Dias ativos:</strong> ${elapsedCycle(x)} &nbsp; <strong>Dias corridos:</strong> ${dayCount(x.start, stop)} &nbsp; <strong>Aplicações:</strong> ${apps.length}</p>
+      ${x.notes ? `<p><strong>Observações:</strong> ${esc(x.notes)}</p>` : ''}
+      ${pauses ? `<p><strong>Pausas:</strong></p><ul>${pauses}</ul>` : ''}
+      ${totalsHTML ? `<p><strong>Totais por composto:</strong></p><ul>${totalsHTML}</ul>` : ''}
+    </section>
+    <section class="print-applications">
+      <h2>Aplicações do ciclo</h2>
+      ${
+        apps.length
+          ? `<table><thead><tr><th>Data</th><th>Hora</th><th>Compostos</th><th>Observações</th></tr></thead><tbody>${rows}</tbody></table>`
+          : '<p>Nenhuma aplicação registrada neste ciclo.</p>'
+      }
+    </section>
+    <div class="print-foot">Gerado pelo Peptide Manager • registros pessoais de ${esc(x.name)}</div>`;
+  document.body.appendChild(sheet);
+  document.body.classList.add('printing');
+  const cleanup = () => {
+    document.body.classList.remove('printing');
+    sheet.remove();
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
 }
 
 export function cycles() {

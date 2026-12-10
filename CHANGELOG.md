@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2.41.8
+
+- **Início:** lista cada aplicação do dia com horário, compostos, dose e ciclo, com ações Editar e Duplicar.
+- **Formulário:** ao escolher um composto já usado, preenche dose e unidade com o último registro e mostra a dica da última dose.
+- **Modelos:** os modelos de preenchimento aparecem como botões de um toque, com exclusão individual.
+- **Ciclos:** o botão Imprimir folha gera uma página do ciclo com período, pausas, totais por composto e a tabela de aplicações.
+
 ## 2.41.7
 
 - Remove Agenda de Hoje e Planejamento, seus controles e marcações no calendário.
