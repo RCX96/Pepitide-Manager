@@ -809,7 +809,7 @@ test('mergeDb não devolve à lixeira um registro restaurado', () => {
   assert.equal(merged.trash.length, 0);
 });
 
-test('backup inclui modelos, planejamento e diário com integridade', async () => {
+test('backup inclui modelos, planejamento e registros antigos do diário com integridade', async () => {
   const entries = [
     {
       id: 't1',

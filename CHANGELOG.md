@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.41.5
+
+- **Diário:** removido da interface e do fluxo de edição. Registros antigos continuam preservados em
+  backups e na sincronização para evitar perda de dados.
+
 ## 2.41.4
 
 - **Novo ciclo:** exibe somente o botão de cadastro na página Ciclos, seguindo o padrão de Aplicações. O formulário aparece ao clicar.
