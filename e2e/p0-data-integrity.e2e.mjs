@@ -97,7 +97,7 @@ test('backup real restaura itens pessoais e rejeita alteração de checksum', as
   ).toEqual(entries);
 });
 
-test('um compromisso inconsistente com aplicação existente não duplica o ID', async ({ page }) => {
+test('planejamento legado fica inacessível e preserva a aplicação existente', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
   await page.addInitScript(
     ({ key, updatedAt }) => {
@@ -143,16 +143,8 @@ test('um compromisso inconsistente com aplicação existente não duplica o ID',
     { key, updatedAt },
   );
   await page.goto('/');
-  await page
-    .getByRole('region', { name: 'Agenda de hoje' })
-    .getByRole('button', { name: 'Registrar' })
-    .click();
-  const form = page.locator('#appFormDialog');
-  await form.locator('#appCycle').selectOption('c1');
-  await form.locator('#compoundName0').fill('A');
-  await form.locator('#compoundDose0').fill('1');
-  await form.locator('button[type=submit]').click();
-  await expect(form.locator('[data-save-error]')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Agenda de hoje' })).toHaveCount(0);
+  await expect(page.locator('[data-action="record-plan"]')).toHaveCount(0);
   const records = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)).applications,
     key,

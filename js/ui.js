@@ -1,4 +1,4 @@
-import { diaryHTML, todayAgendaHTML } from './personal.js';
+import { diaryHTML } from './personal.js';
 import { applications, filteredApplications } from './apps.js';
 import { backupStatusText, versionHistoryHTML } from './backup.js';
 import {
@@ -612,7 +612,7 @@ export function todayBlock() {
       ${primaryBtn}
       ${repeatBtn}
     </div>
-    ${todayAgendaHTML(tDate)}
+
   </div>`;
 }
 

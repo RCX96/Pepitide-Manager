@@ -1,13 +1,4 @@
-import {
-  deletePersonalEntry,
-  editDiary,
-  reschedulePlan,
-  setDiaryFilter,
-  personalEntries,
-  planApplication,
-  setPlanStatus,
-  submitDiary,
-} from './personal.js';
+import { deletePersonalEntry, editDiary, setDiaryFilter, submitDiary } from './personal.js';
 import {
   addCompound,
   clearApplicationFilters,
@@ -150,27 +141,8 @@ export async function handleAction(e) {
         openDatedApplication(id);
       }
       break;
-    case 'new-plan':
-      planApplication(id);
-      break;
-    case 'record-plan': {
-      const plan = personalEntries('plan').find((entry) => entry.id === id);
-      if (plan?.status === 'planned') {
-        openDatedApplication(plan.date, plan.id, plan.templateId);
-      }
-      break;
-    }
-    case 'reschedule-plan':
-      reschedulePlan(id);
-      break;
     case 'edit-diary':
       editDiary(id);
-      break;
-    case 'skip-plan':
-      setPlanStatus(id, 'skipped');
-      break;
-    case 'reopen-plan':
-      setPlanStatus(id, 'planned');
       break;
     case 'delete-personal':
       await deletePersonalEntry(id);

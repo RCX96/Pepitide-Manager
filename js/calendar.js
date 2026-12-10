@@ -1,4 +1,3 @@
-import { personalEntries, plannedApplicationsHTML } from './personal.js';
 import { db, readViewPreference, suppressHomeCalendar, writeViewPreference } from './state.js';
 import { button, render } from './ui.js';
 import { $, dateFmt, esc, today, uniqueCompoundNames } from './util.js';
@@ -189,7 +188,7 @@ function calendarDesktopEntries(records, view) {
   return `<span class="calendar-desktop-entries" aria-hidden="true"><span class="calendar-entry-count">${records.length} ${records.length === 1 ? 'registro' : 'registros'}</span>${entries}${more > 0 ? `<span class="calendar-entry-more">+${more} ${more === 1 ? 'registro' : 'registros'}</span>` : ''}</span>`;
 }
 
-function calendarDayHTML(date, records, planned) {
+function calendarDayHTML(date, records) {
   if (!date) {
     return '<div class="calendar-empty"></div>';
   }
@@ -200,8 +199,8 @@ function calendarDayHTML(date, records, planned) {
     const { time, names } = calendarApplicationLabel(app);
     return `${time || 'Sem horário'}: ${names}`;
   });
-  const ariaLabel = `${dateFmt(date)}: ${records.length} aplicação(ões)${labels.length ? `. ${labels.join('; ')}` : ''}${planned ? ' e planejamento' : ''}`;
-  return `<button type="button" class="calendar-day ${date === calendarSelected ? 'selected' : ''} ${date === today() ? 'today' : ''}" data-action="cal-select" data-id="${esc(date)}" aria-pressed="${date === calendarSelected}" aria-label="${esc(ariaLabel)}"><span class="calendar-day-number">${Number(date.slice(-2))}</span>${records.length ? `<span class="calendar-count">${records.length} aplicação${records.length === 1 ? '' : 'ões'}</span>${calendarDesktopEntries(sorted, calendarView)}` : ''}${planned ? '<span class="calendar-planned-marker" aria-hidden="true">◷</span>' : ''}</button>`;
+  const ariaLabel = `${dateFmt(date)}: ${records.length} aplicação(ões)${labels.length ? `. ${labels.join('; ')}` : ''}`;
+  return `<button type="button" class="calendar-day ${date === calendarSelected ? 'selected' : ''} ${date === today() ? 'today' : ''}" data-action="cal-select" data-id="${esc(date)}" aria-pressed="${date === calendarSelected}" aria-label="${esc(ariaLabel)}"><span class="calendar-day-number">${Number(date.slice(-2))}</span>${records.length ? `<span class="calendar-count">${records.length} aplicação${records.length === 1 ? '' : 'ões'}</span>${calendarDesktopEntries(sorted, calendarView)}` : ''}</button>`;
 }
 
 export function calendarPage() {
@@ -232,11 +231,6 @@ export function calendarPage() {
       days.push(calISO(d));
     }
   }
-  const plannedDates = new Set(
-    personalEntries('plan')
-      .filter((plan) => plan.status === 'planned')
-      .map((plan) => plan.date),
-  );
   const byDate = new Map();
   for (const a of db.applications) {
     if (!byDate.has(a.date)) {
@@ -251,7 +245,7 @@ export function calendarPage() {
     calendarView === 'month' ? monthTitle : `Semana de ${dateFmt(days[0])} a ${dateFmt(days[6])}`;
   const calendarClass =
     calendarView === 'week' ? 'calendar-grid calendar-week-grid' : 'calendar-grid';
-  return `<h1>Calendário de aplicações</h1><div class="panel calendar-panel"><div class="calendar-tools"><div class="row"><button type="button" data-action="cal-prev" aria-label="Período anterior">‹</button><button type="button" data-action="cal-today">Hoje</button><button type="button" data-action="cal-next" aria-label="Próximo período">›</button></div><div class="row"><button type="button" class="${calendarView === 'month' ? 'primary' : ''}" data-action="cal-view" data-id="month">Mês</button><button type="button" class="${calendarView === 'week' ? 'primary' : ''}" data-action="cal-view" data-id="week">Semana</button></div></div><h2>${esc(heading)}</h2><div class="${calendarClass}">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((w) => `<div class="calendar-weekday">${w}</div>`).join('')}${days.map((s) => calendarDayHTML(s, byDate.get(s) || [], plannedDates.has(s))).join('')}</div></div><div class="panel calendar-list"><h2 id="calendarDayTitle" tabindex="-1">Aplicações de ${dateFmt(calendarSelected)}</h2><button type="button" class="primary" data-action="quick-register-date" data-id="${esc(calendarSelected)}">+ Nova aplicação</button>${chosen.length ? chosen.map((a) => `<div class="item"><b>${esc(a.time || 'Horário não informado')}</b><p>${a.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === a.cycleId)?.name || 'Sem ciclo')}${a.notes ? ' • ' + esc(a.notes) : ''}</p><div class="row">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div></div>`).join('') : '<p class="empty">Nenhuma aplicação registrada neste dia.</p>'}${plannedApplicationsHTML(calendarSelected)}</div>`;
+  return `<h1>Calendário de aplicações</h1><div class="panel calendar-panel"><div class="calendar-tools"><div class="row"><button type="button" data-action="cal-prev" aria-label="Período anterior">‹</button><button type="button" data-action="cal-today">Hoje</button><button type="button" data-action="cal-next" aria-label="Próximo período">›</button></div><div class="row"><button type="button" class="${calendarView === 'month' ? 'primary' : ''}" data-action="cal-view" data-id="month">Mês</button><button type="button" class="${calendarView === 'week' ? 'primary' : ''}" data-action="cal-view" data-id="week">Semana</button></div></div><h2>${esc(heading)}</h2><div class="${calendarClass}">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((w) => `<div class="calendar-weekday">${w}</div>`).join('')}${days.map((s) => calendarDayHTML(s, byDate.get(s) || [])).join('')}</div></div><div class="panel calendar-list"><h2 id="calendarDayTitle" tabindex="-1">Aplicações de ${dateFmt(calendarSelected)}</h2><button type="button" class="primary" data-action="quick-register-date" data-id="${esc(calendarSelected)}">+ Nova aplicação</button>${chosen.length ? chosen.map((a) => `<div class="item"><b>${esc(a.time || 'Horário não informado')}</b><p>${a.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === a.cycleId)?.name || 'Sem ciclo')}${a.notes ? ' • ' + esc(a.notes) : ''}</p><div class="row">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div></div>`).join('') : '<p class="empty">Nenhuma aplicação registrada neste dia.</p>'}</div>`;
 }
 
 export function homeCalendar() {

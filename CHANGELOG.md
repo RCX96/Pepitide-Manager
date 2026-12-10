@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.41.5
+
+- Remove Agenda de Hoje e Planejamento, seus controles e as marcações de compromissos no calendário.
+- Preserva registros antigos e compatibilidade dos backups, mantendo aplicações e diário disponíveis.
+
 ## 2.41.4
 
 - **Novo ciclo:** exibe somente o botão de cadastro na página Ciclos, seguindo o padrão de Aplicações. O formulário aparece ao clicar.
