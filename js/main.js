@@ -1,11 +1,4 @@
 import {
-  deletePersonalEntry,
-  reschedulePlan,
-  personalEntries,
-  planApplication,
-  setPlanStatus,
-} from './personal.js';
-import {
   addCompound,
   clearApplicationFilters,
   compoundFields,
@@ -146,28 +139,6 @@ export async function handleAction(e) {
       if (id) {
         openDatedApplication(id);
       }
-      break;
-    case 'new-plan':
-      planApplication(id);
-      break;
-    case 'record-plan': {
-      const plan = personalEntries('plan').find((entry) => entry.id === id);
-      if (plan?.status === 'planned') {
-        openDatedApplication(plan.date, plan.id, plan.templateId);
-      }
-      break;
-    }
-    case 'reschedule-plan':
-      reschedulePlan(id);
-      break;
-    case 'skip-plan':
-      setPlanStatus(id, 'skipped');
-      break;
-    case 'reopen-plan':
-      setPlanStatus(id, 'planned');
-      break;
-    case 'delete-personal':
-      await deletePersonalEntry(id);
       break;
     case 'save-app-template':
       await saveApplicationTemplate();
