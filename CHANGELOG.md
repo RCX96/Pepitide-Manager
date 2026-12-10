@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.41.6
+
+- **Aplicações:** padroniza títulos e fontes dos históricos e iguala a altura das caixas recolhidas.
+
 ## 2.41.5
 
 - **Diário:** removido da interface e do fluxo de edição. Registros antigos continuam preservados em
