@@ -33,7 +33,13 @@ import {
   verifyLocalData,
 } from './backup.js';
 import { calMove, calSelect, calSetView, calToday } from './calendar.js';
-import { changeCycleStatus, openCycleForm, removeCyclePause, submitCycle } from './cycles.js';
+import {
+  changeCycleStatus,
+  openCycleForm,
+  printCycleSheet,
+  removeCyclePause,
+  submitCycle,
+} from './cycles.js';
 import { removeLock, setLock, unlockApp } from './lock.js';
 import { exportApplicationHistoryCSV, exportReportCSV, reportSet } from './reports.js';
 import {
@@ -144,10 +150,10 @@ export async function handleAction(e) {
       await saveApplicationTemplate();
       break;
     case 'delete-app-template':
-      await deleteApplicationTemplate();
+      await deleteApplicationTemplate(id);
       break;
     case 'use-app-template':
-      useApplicationTemplate();
+      useApplicationTemplate(id);
       break;
     case 'export-data':
       exportData();
@@ -240,6 +246,11 @@ export async function handleAction(e) {
     case 'edit-cycle':
       if (id && CYCLE_ID_RE.test(id)) {
         openCycleForm(id);
+      }
+      break;
+    case 'print-cycle':
+      if (id && CYCLE_ID_RE.test(id)) {
+        printCycleSheet(id);
       }
       break;
     case 'cancel-cycle':
@@ -463,6 +474,33 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
       const i = Number(t.dataset.index);
       if (compounds[i]) {
         compounds[i][t.dataset.compound] = t.value;
+        if (t.dataset.compound === 'name') {
+          const last = lastCompoundEntry(t.value);
+          let hint = document.querySelector(`[data-last-dose="${i}"]`);
+          if (last) {
+            if (!hint) {
+              hint = document.createElement('p');
+              hint.className = 'muted compound-last';
+              hint.dataset.lastDose = String(i);
+              t.insertAdjacentElement('afterend', hint);
+            }
+            hint.textContent = `Última dose: ${last.dose} ${last.unit}`;
+            if (!compounds[i].dose) {
+              compounds[i].dose = last.dose;
+              compounds[i].unit = last.unit;
+              const doseEl = document.getElementById(`compoundDose${i}`);
+              const unitEl = document.getElementById(`compoundUnit${i}`);
+              if (doseEl) {
+                doseEl.value = last.dose;
+              }
+              if (unitEl) {
+                unitEl.value = last.unit;
+              }
+            }
+          } else if (hint) {
+            hint.remove();
+          }
+        }
       }
     }
   });

@@ -570,9 +570,6 @@ export function todayBlock() {
   const todayFormatted = rawDateStr.charAt(0).toUpperCase() + rawDateStr.slice(1);
   const tDate = today();
   const todayApps = db.applications.filter((a) => a.date === tDate);
-  const todayCompoundNames = uniqueCompoundNames(
-    todayApps.flatMap((a) => (a.compounds || []).map((c) => c.name)),
-  );
   const sortedApps = db.applications
     .slice()
     .sort((a, b) => `${b.date}${b.time || ''}`.localeCompare(`${a.date}${a.time || ''}`));
@@ -581,13 +578,28 @@ export function todayBlock() {
 
   let appsStatus = '<p class="muted">Nenhuma aplicação hoje</p>';
   if (todayApps.length) {
-    const dots = todayCompoundNames
-      .map(
-        (n) =>
-          `<span class="cal-dot" style="background:${compoundColorVar(n)}" title="${esc(n)}"></span>`,
-      )
+    const rows = todayApps
+      .slice()
+      .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'))
+      .map((a) => {
+        const substances = (a.compounds || [])
+          .map(
+            (c) =>
+              `<span class="today-compound"><i class="cal-dot" style="background:${compoundColorVar(c.name)}"></i>${esc(c.name)} <span class="muted">${esc(c.dose)} ${esc(c.unit)}</span></span>`,
+          )
+          .join('');
+        const cycle = db.cycles.find((c) => c.id === a.cycleId)?.name;
+        return `<div class="today-app" data-app-id="${esc(a.id)}">
+          <div class="today-app-info">
+            <span class="today-time">${esc(a.time || 'Sem horário')}</span>
+            <div class="today-app-compounds">${substances}</div>
+            ${cycle ? `<p class="muted">${esc(cycle)}${a.notes ? ' • ' + esc(a.notes) : ''}</p>` : a.notes ? `<p class="muted">${esc(a.notes)}</p>` : ''}
+          </div>
+          <div class="today-app-actions">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div>
+        </div>`;
+      })
       .join('');
-    appsStatus = `<p><strong>${todayApps.length} aplicação(ões) hoje:</strong> <span class="cal-dots">${dots}</span> <span class="muted">${todayCompoundNames.map(esc).join(', ')}</span></p>`;
+    appsStatus = `<div class="today-list" aria-label="Aplicações de hoje">${rows}</div>`;
   }
 
   let lastAppHTML = '';

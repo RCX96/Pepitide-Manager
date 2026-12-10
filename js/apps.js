@@ -27,6 +27,7 @@ import {
   compoundNameList,
   dateFmt,
   esc,
+  lastCompoundEntry,
   rememberCompoundNames,
   save,
   strictDate,
@@ -136,10 +137,10 @@ export function quickRegister() {
 
 export function compoundFields() {
   return compounds
-    .map(
-      (c, i) =>
-        `<div class="item"><div class="row between"><b>Composto ${i + 1}</b>${compounds.length > 1 ? button('Remover', 'remove-compound', i, 'danger') : ''}</div><label for="compoundName${i}">Nome</label><input id="compoundName${i}" list="compoundNames" aria-label="Nome do composto ${i + 1}" value="${esc(c.name)}" data-compound="name" data-index="${i}" data-compound-blur="name" data-index="${i}" placeholder="Nome do composto"><div class="two"><div><label for="compoundDose${i}">Dose</label><input id="compoundDose${i}" aria-label="Dose do composto ${i + 1}" type="number" min="0" step="any" value="${esc(c.dose)}" data-compound="dose" data-index="${i}" placeholder="Ex.: 1.5"></div><div><label for="compoundUnit${i}">Unidade</label><select id="compoundUnit${i}" aria-label="Unidade do composto ${i + 1}" data-compound="unit" data-index="${i}">${['mg', 'mcg', 'mL', 'UI'].map((u) => `<option ${c.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div></div>`,
-    )
+    .map((c, i) => {
+      const last = lastCompoundEntry(c.name);
+      return `<div class="item"><div class="row between"><b>Composto ${i + 1}</b>${compounds.length > 1 ? button('Remover', 'remove-compound', i, 'danger') : ''}</div><label for="compoundName${i}">Nome</label><input id="compoundName${i}" list="compoundNames" aria-label="Nome do composto ${i + 1}" value="${esc(c.name)}" data-compound="name" data-index="${i}" data-compound-blur="name" data-index="${i}" placeholder="Nome do composto">${last ? `<p class="muted compound-last" data-last-dose="${i}">Última dose: ${esc(last.dose)} ${esc(last.unit)}</p>` : ''}<div class="two"><div><label for="compoundDose${i}">Dose</label><input id="compoundDose${i}" aria-label="Dose do composto ${i + 1}" type="number" min="0" step="any" value="${esc(c.dose)}" data-compound="dose" data-index="${i}" placeholder="Ex.: 1.5"></div><div><label for="compoundUnit${i}">Unidade</label><select id="compoundUnit${i}" aria-label="Unidade do composto ${i + 1}" data-compound="unit" data-index="${i}">${['mg', 'mcg', 'mL', 'UI'].map((u) => `<option ${c.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div></div>`;
+    })
     .join('');
 }
 
@@ -206,16 +207,17 @@ export function applicationListHTML() {
     .join('');
 }
 
-function templateOptions(selected) {
-  return (
-    '<option value="">Escolha um modelo</option>' +
-    personalEntries('template')
-      .map(
-        (entry) =>
-          `<option value="${esc(entry.id)}" ${entry.id === selected ? 'selected' : ''}>${esc(entry.title)}</option>`,
-      )
-      .join('')
-  );
+function templateChips() {
+  const entries = personalEntries('template');
+  if (!entries.length) {
+    return '<p class="muted">Nenhum modelo salvo. Preencha a aplicação e use “Salvar como modelo”.</p>';
+  }
+  return `<div class="template-chips">${entries
+    .map(
+      (entry) =>
+        `<span class="template-chip"><button type="button" data-action="use-app-template" data-id="${esc(entry.id)}">${esc(entry.title)}</button><button type="button" class="chip-remove" data-action="delete-app-template" data-id="${esc(entry.id)}" aria-label="Excluir modelo ${esc(entry.title)}">×</button></span>`,
+    )
+    .join('')}</div>`;
 }
 
 export async function saveApplicationTemplate() {
@@ -255,29 +257,29 @@ export async function saveApplicationTemplate() {
       notes: fields.get('notes'),
     })
   ) {
-    $('applicationTemplate').innerHTML = templateOptions();
+    const panel = $('templatePanel');
+    if (panel) {
+      panel.innerHTML = templateChips();
+    }
   } else {
     saveError.textContent = 'Não foi possível salvar o modelo.';
     saveError.hidden = false;
   }
 }
 
-export async function deleteApplicationTemplate() {
-  const select = $('applicationTemplate');
-  if (select?.value && (await deletePersonalEntry(select.value)) && select.isConnected) {
-    select.innerHTML = templateOptions();
+export async function deleteApplicationTemplate(id) {
+  if (id && (await deletePersonalEntry(id)) && $('templatePanel')) {
+    $('templatePanel').innerHTML = templateChips();
   }
 }
 
-export function useApplicationTemplate() {
-  const template = personalEntries('template').find(
-    (entry) => entry.id === $('applicationTemplate')?.value,
-  );
+export function useApplicationTemplate(id) {
+  const template = personalEntries('template').find((entry) => entry.id === id);
   if (!template || !$('appForm')) {
     return;
   }
-  $('appTime').value = template.time;
-  $('appNotes').value = template.notes;
+  $('appTime').value = template.time || '';
+  $('appNotes').value = template.notes || '';
   updateCompounds(template.compounds.map((compound) => ({ ...compound })));
   $('compoundList').innerHTML = compoundFields();
 }
@@ -297,7 +299,7 @@ export function openDatedApplication(date, planId = null, templateId = '') {
 export function appFormHTML() {
   const a = editing ? db.applications.find((x) => x.id === editing) : appDraft;
   const mode = editing ? 'Editar' : a && a._isCopy === true ? 'Nova (cópia)' : 'Nova';
-  return `<div class="panel app-form-panel"><h2 id="appFormTitle">${mode} aplicação</h2><form id="appForm" data-form="app"><details><summary>Modelos de preenchimento</summary><label for="applicationTemplate">Modelo</label><select id="applicationTemplate">${templateOptions(a?.templateId)}</select><div class="row">${button('Usar modelo', 'use-app-template')}${button('Salvar como modelo', 'save-app-template')}${button('Excluir modelo', 'delete-app-template')}</div></details><div class="two"><div><label for="appDate">Data</label><input id="appDate" name="date" type="date" required value="${esc(a?.date || today())}"></div><div><label for="appTime">Horário (opcional)</label><input id="appTime" name="time" type="time" value="${esc(a?.time || '')}"></div></div><label for="appCycle">Ciclo obrigatório</label><select id="appCycle" name="cycleId" required><option value="">Selecione um ciclo</option>${db.cycles
+  return `<div class="panel app-form-panel"><h2 id="appFormTitle">${mode} aplicação</h2><form id="appForm" data-form="app"><section class="template-panel" aria-labelledby="templatePanelTitle"><div class="row between"><h3 id="templatePanelTitle">Modelos de preenchimento</h3>${button('Salvar como modelo', 'save-app-template')}</div><div id="templatePanel">${templateChips()}</div></section><div class="two"><div><label for="appDate">Data</label><input id="appDate" name="date" type="date" required value="${esc(a?.date || today())}"></div><div><label for="appTime">Horário (opcional)</label><input id="appTime" name="time" type="time" value="${esc(a?.time || '')}"></div></div><label for="appCycle">Ciclo obrigatório</label><select id="appCycle" name="cycleId" required><option value="">Selecione um ciclo</option>${db.cycles
     .filter((c) => CYCLE_ID_RE.test(c.id))
     .map(
       (c) =>
