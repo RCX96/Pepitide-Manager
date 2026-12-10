@@ -3,15 +3,23 @@ import { readFile } from 'node:fs/promises';
 
 const key = 'peptide-manager-v1';
 
+async function createCycle(page, title) {
+  await page.getByRole('button', { name: 'CICLOS', exact: true }).click();
+  await page.locator('[data-action="new-cycle"]').click();
+  const dialog = page.locator('#cycleFormDialog');
+  await dialog.locator('#cycleName').fill(title);
+  await dialog.locator('button[type="submit"]').click();
+}
+
 test('versões locais opcionais preservam três estados anteriores e permitem download', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
   await page.goto('/?tab=configuracoes');
   await page.getByRole('button', { name: 'Ativar versões locais' }).click();
   await page.getByRole('button', { name: 'INÍCIO', exact: true }).click();
   for (let index = 1; index <= 4; index++) {
-    await page.getByLabel('Observações ou sintomas').fill('Anotação fictícia ' + index);
-    await page.getByRole('button', { name: 'Salvar no diário' }).click();
+    await createCycle(page, 'Compromisso fictício ' + index);
   }
   await page.getByRole('button', { name: 'AJUSTES', exact: true }).click();
   await expect(page.getByRole('button', { name: /Baixar versão anterior/ })).toHaveCount(3);
@@ -19,7 +27,7 @@ test('versões locais opcionais preservam três estados anteriores e permitem do
   await page.getByRole('button', { name: 'Baixar versão anterior 1', exact: true }).click();
   const download = await downloadPromise;
   const payload = JSON.parse(await readFile(await download.path(), 'utf8'));
-  expect(payload.data.personalEntries).toHaveLength(3);
+  expect(payload.data.cycles).toHaveLength(3);
   expect(payload.integrity.dataHash).toMatch(/^[a-f0-9]{64}$/);
   await page.reload();
   await expect(page.getByRole('button', { name: /Baixar versão anterior/ })).toHaveCount(3);
@@ -27,20 +35,19 @@ test('versões locais opcionais preservam três estados anteriores e permitem do
   await page.getByRole('button', { name: 'Desativar e apagar versões' }).click();
   await expect(page.getByRole('button', { name: /Baixar versão anterior/ })).toHaveCount(0);
   expect(
-    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).personalEntries.length, key),
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).cycles.length, key),
   ).toBe(4);
 });
 
 test('dados corrompidos não são sobrescritos e versões anteriores continuam disponíveis para download', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
   await page.goto('/?tab=configuracoes');
   await page.getByRole('button', { name: 'Ativar versões locais' }).click();
   await page.getByRole('button', { name: 'INÍCIO', exact: true }).click();
-  await page.getByLabel('Observações ou sintomas').fill('Anotação fictícia');
-  await page.getByRole('button', { name: 'Salvar no diário' }).click();
-  await page.getByLabel('Observações ou sintomas').fill('Anotação posterior');
-  await page.getByRole('button', { name: 'Salvar no diário' }).click();
+  await createCycle(page, 'Compromisso fictício');
+  await createCycle(page, 'Compromisso posterior');
   await page.evaluate((key) => localStorage.setItem(key, '{inválido'), key);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Recuperação de dados' })).toBeVisible();
@@ -53,7 +60,9 @@ test('dados corrompidos não são sobrescritos e versões anteriores continuam d
   await page.getByRole('button', { name: 'Importar arquivo' }).click();
   await page.getByRole('button', { name: 'Sim, excluir' }).click();
   await expect(page.getByRole('heading', { name: 'Recuperação de dados' })).toHaveCount(0);
-  await expect(page.getByText('Anotação fictícia', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).cycles[0]?.name, key))
+    .toBe('Compromisso fictício');
   expect(await page.evaluate((key) => localStorage.getItem(key + '-pre-restore'), key)).toBe(
     '{inválido',
   );

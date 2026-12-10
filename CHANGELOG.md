@@ -1,9 +1,18 @@
 # CHANGELOG
 
+## 2.41.7
+
+- Remove Agenda de Hoje e Planejamento, seus controles e marcações no calendário.
+- Preserva dados legados e compatibilidade dos backups.
+
+## 2.41.6
+
+- **Aplicações:** padroniza títulos e fontes dos históricos e iguala a altura das caixas recolhidas.
+
 ## 2.41.5
 
-- Remove Agenda de Hoje e Planejamento, seus controles e as marcações de compromissos no calendário.
-- Preserva registros antigos e compatibilidade dos backups, mantendo aplicações e diário disponíveis.
+- **Diário:** removido da interface e do fluxo de edição. Registros antigos continuam preservados em
+  backups e na sincronização para evitar perda de dados.
 
 ## 2.41.4
 

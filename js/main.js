@@ -1,4 +1,3 @@
-import { deletePersonalEntry, editDiary, setDiaryFilter, submitDiary } from './personal.js';
 import {
   addCompound,
   clearApplicationFilters,
@@ -140,12 +139,6 @@ export async function handleAction(e) {
       if (id) {
         openDatedApplication(id);
       }
-      break;
-    case 'edit-diary':
-      editDiary(id);
-      break;
-    case 'delete-personal':
-      await deletePersonalEntry(id);
       break;
     case 'save-app-template':
       await saveApplicationTemplate();
@@ -444,9 +437,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     if (!t || !t.dataset) {
       return;
     }
-    if (t.dataset.diaryFilter === 'query') {
-      setDiaryFilter('query', t.value);
-    } else if (t.dataset.filter === 'apps') {
+    if (t.dataset.filter === 'apps') {
       setApplicationFilter(t.value);
     } else if (t.dataset.filter === 'catalog') {
       updateCatalogFilter(t.value);
@@ -463,9 +454,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     if (!t || !t.dataset) {
       return;
     }
-    if (['from', 'to'].includes(t.dataset.diaryFilter)) {
-      setDiaryFilter(t.dataset.diaryFilter, t.value);
-    } else if (t.dataset.appHistoryFilter) {
+    if (t.dataset.appHistoryFilter) {
       setApplicationHistoryFilter(t.dataset.appHistoryFilter, t.value);
     } else if (t.dataset.change === 'history-compound') {
       updateHistoryCompound(t.value);
@@ -485,8 +474,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     e.preventDefault();
     if (form.dataset.form === 'app') {
       submitApp(e);
-    } else if (form.dataset.form === 'diary') {
-      submitDiary(form);
     } else if (form.dataset.form === 'cycle') {
       submitCycle(e);
     }

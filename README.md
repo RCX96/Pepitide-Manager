@@ -4,19 +4,18 @@ PWA de registro pessoal de aplicações e ciclos. Funciona offline e guarda os
 registros no navegador. Quando você entra em uma conta, o app também sincroniza uma cópia com o
 Supabase.
 
-**Aviso:** o aplicativo é um diário. Ele não avalia segurança, compatibilidade ou doses de
+**Aviso:** o aplicativo é uma ferramenta de registro e planejamento pessoal. Ele não avalia segurança, compatibilidade ou doses de
 compostos e não substitui orientação profissional.
 
 - Fontes: <https://github.com/RCX96/Pepitide-Manager>
 - App: <https://rcx96.github.io/Pepitide-Manager/>
-- Versão atual: 2.41.5
+- Versão atual: 2.41.7
 
 ## O que faz
 
 - **Aplicações:** o formulário abre em popup pelo botão "Nova aplicação" ou por Editar/Duplicar; data, horário, ciclo vinculado, compostos por seringa e observações; modelos de preenchimento e histórico recolhível.
 - **Ciclos:** início, fim, pausas e retomadas; linha do tempo de progresso e agrupamento de ciclos finalizados.
 - **Início:** bloco "Hoje" com data por extenso, registros do dia, atalho rápido de repetição, botão que abre o formulário de aplicação em popup e agenda do dia e calendário mensal/semanal com modelos vinculados ao planejamento.
-- **Diário:** anotações ou sintomas independentes dos ciclos, com edição e filtros por texto e data.
 - **Relatórios:** gráficos de resumo visual (aplicações por semana em SVG e barras por composto), filtros por período e ciclo, exportação CSV e impressão/PDF; tabelas de aplicações e ciclos empilhadas, em largura total e recolhíveis.
 - **Aparência e temas:** suporte a tema escuro, claro e automático com seletor em Ajustes e tipografia Inter local.
 - **Ajustes:** backup JSON com checksum SHA-256 de corrupção (não comprova autenticidade),
@@ -36,6 +35,8 @@ compostos e não substitui orientação profissional.
   entre novamente para baixar a cópia da nuvem.
 - O conteúdo local não é criptografado em repouso, mas é possível exportar um backup
   **criptografado** (AES-256-GCM) com senha própria no painel de **Ajustes**.
+- Registros criados no antigo Diário continuam preservados nos dados locais, backups e sincronização,
+  mas não são mais exibidos ou editáveis no aplicativo.
 
 ## Sincronizar entre o desktop e o celular
 
@@ -174,7 +175,7 @@ configurado em `js/state.js`.
 
 - `index.html` exibe a versão no rodapé e carrega `js/bootstrap.js`/`styles.css` com `?v=<versão>`.
 - Cada versão publicada recebe uma tag e uma release no GitHub (`v2.4`, por exemplo).
-- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.41.5`); ao publicar,
+- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.41.7`); ao publicar,
   atualize `CACHE_VERSION` em `service-worker.js` e o `?v=` em `index.html`. O app mostra
   “Nova versão disponível” quando a versão nova assume o controle.
 

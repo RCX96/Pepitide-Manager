@@ -1492,6 +1492,30 @@ footer {
   font-weight: 600;
 }
 
+/* Escala tipográfica consistente na página de aplicações. */
+#app[data-tab='aplicacoes'] > h1 {
+  font-size: var(--fs-xl);
+}
+
+#app[data-tab='aplicacoes'] .history-panel > summary {
+  margin-bottom: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+#app[data-tab='aplicacoes'] .history-panel[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+#app[data-tab='aplicacoes'] #applicationList .item {
+  font-size: var(--fs-sm);
+}
+
+#app[data-tab='aplicacoes'] #applicationList .item p,
+#app[data-tab='aplicacoes'] #applicationList .item button {
+  font-size: var(--fs-sm);
+}
+
 .history-panel > summary::marker {
   color: var(--accent);
 }
