@@ -97,9 +97,9 @@ export function renderCycleCard(x, { compact = false } = {}) {
   const notes = String(x.notes || '').trim();
   const actions = compact
     ? `${button('Ver ciclo', 'set-tab', 'ciclos', 'cycle-action-main')}${button(x.status === 'paused' ? 'Retomar ciclo' : 'Pausar ciclo', x.status === 'paused' ? 'resume-cycle' : 'pause-cycle', x.id)}`
-    : `${button('Ver aplicações', 'cycle-history', x.id, 'cycle-action-main')}
+    : `${button('Aplicações', 'cycle-history', x.id, 'cycle-action-main')}
       ${button('Editar', 'edit-cycle', x.id)}
-      ${button('Imprimir folha', 'print-cycle', x.id)}
+      ${button('Imprimir', 'print-cycle', x.id)}
       ${x.status === 'active' ? button('Pausar', 'pause-cycle', x.id) : x.status === 'paused' ? button('Retomar', 'resume-cycle', x.id) : button('Reabrir', 'resume-cycle', x.id)}
       ${x.status !== 'finished' ? button('Finalizar', 'finish-cycle', x.id) : ''}
       ${button('Excluir', 'delete-cycle', x.id, 'danger')}`;

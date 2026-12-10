@@ -298,7 +298,7 @@ test('abre o histórico do ciclo, exporta somente a lista filtrada e mantém pre
   await page.goto('/?tab=ciclos');
   await expect(page.locator('[data-fact="first-application"] dd')).toHaveText('21/11/2026');
   await expect(page.locator('[data-fact="last-application"] dd')).toHaveText('22/11/2026');
-  await page.getByRole('button', { name: 'Ver aplicações' }).click();
+  await page.getByRole('button', { name: 'Aplicações', exact: true }).click();
   await expect(page.getByLabel('Ciclo', { exact: true })).toHaveValue('c1d2');
   const csv = page.getByRole('button', { name: 'Exportar CSV (2)', exact: true });
   const [download] = await Promise.all([page.waitForEvent('download'), csv.click()]);

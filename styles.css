@@ -684,6 +684,27 @@ button.danger {
   border-color: rgba(251, 113, 133, 0.3);
 }
 
+.catalog-row {
+  gap: var(--space-2);
+}
+
+.catalog-row .catalog-actions {
+  gap: var(--space-1);
+}
+
+.catalog-row .icon-btn {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+}
+
+.catalog-row .icon-btn.danger {
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--danger);
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
 /* ── FORMULÁRIOS ────────────────────────────────────────── */
 label {
   display: block;
@@ -1276,8 +1297,8 @@ input:invalid:not(:placeholder-shown) {
 }
 
 .cycle-card-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: var(--space-2);
   margin-top: auto;
   padding-top: var(--space-3);
@@ -1285,8 +1306,13 @@ input:invalid:not(:placeholder-shown) {
 }
 
 .cycle-card-actions button {
-  padding-inline: var(--space-3);
+  width: 100%;
+  min-height: 32px;
+  padding: 4px var(--space-2);
   font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cycle-card-actions .cycle-action-main {
@@ -1294,10 +1320,6 @@ input:invalid:not(:placeholder-shown) {
   background: var(--surface-3);
   border-color: var(--line);
   font-weight: 700;
-}
-
-.cycle-card-actions .danger {
-  margin-left: auto;
 }
 
 .pill {
