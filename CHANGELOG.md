@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.41.9
+
+- **Meus Ciclos:** os botões do cartão ficam alinhados em grade, com rótulos curtos Aplicações e Imprimir.
+- **Catálogo de compostos:** Renomear e Remover viram ícones compactos de lápis e X, com rótulos acessíveis.
+
 ## 2.41.8
 
 - **Início:** lista cada aplicação do dia com horário, compostos, dose e ciclo, com ações Editar e Duplicar.

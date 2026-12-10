@@ -113,7 +113,7 @@ for (const config of [
     await expect(active.locator('.cycle-notes')).toContainText('Observação fictícia do ciclo.');
     await expect(card(page, 'c2d3').locator('.cycle-notes')).toHaveCount(0);
     await expect(card(page, 'c2d3').getByText('Pausas (1)', { exact: true })).toBeVisible();
-    await expect(active.getByRole('button', { name: 'Ver aplicações' })).toBeVisible();
+    await expect(active.getByRole('button', { name: 'Aplicações' })).toBeVisible();
     await expect(active.getByRole('button', { name: 'Editar' })).toBeVisible();
     await expect(active.getByRole('button', { name: 'Pausar' })).toBeVisible();
     await expect(active.getByRole('button', { name: 'Finalizar' })).toBeVisible();
