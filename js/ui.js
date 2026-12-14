@@ -4,6 +4,7 @@ import {
   calendarPage,
   compoundColorVar,
   decorateCalendarCompounds,
+  refreshCalendarDayDialog,
   resetCalendarDate,
 } from './calendar.js';
 import { cycles, renderCycleCard } from './cycles.js';
@@ -256,6 +257,7 @@ export const VALID_TABS = ['inicio', 'aplicacoes', 'ciclos', 'relatorios', 'conf
 export function setTab(t, pushHistory = true) {
   const next = VALID_TABS.includes(t) ? t : 'inicio';
   $('appFormDialog')?.close();
+  $('calendarDayDialog')?.close();
   $('cycleFormDialog')?.close();
   updateTab(next);
   if (next === 'inicio') {
@@ -508,6 +510,7 @@ export function render() {
     details.open = readViewPreference(details.dataset.detailsKey, details.open);
   }
   decorateCalendarCompounds();
+  refreshCalendarDayDialog();
   syncHeader();
   syncNav();
   if (focusKey && typeof document !== 'undefined') {

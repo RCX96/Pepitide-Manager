@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2.41.13
+
+- Um clique seleciona o dia do calendário sem rolar a página. Dois cliques ou dois toques abrem as aplicações do dia em um pop-up.
+- Enter ou Espaço abrem os detalhes pelo teclado. O pop-up permite criar, editar e duplicar aplicações.
+
 ## 2.41.12
 
 - Preserva rascunhos locais de novas aplicações e permite retomá-los ou descartá-los.

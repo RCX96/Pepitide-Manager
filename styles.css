@@ -2073,3 +2073,6 @@ footer {
   margin-block: 0.35rem 0.8rem;
   font-size: 0.875rem;
 }
+.calendar-day[data-action='cal-select'] {
+  touch-action: manipulation;
+}

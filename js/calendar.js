@@ -1,6 +1,6 @@
 import { db, readViewPreference, suppressHomeCalendar, writeViewPreference } from './state.js';
 import { button, render } from './ui.js';
-import { $, dateFmt, esc, today, uniqueCompoundNames } from './util.js';
+import { $, dateFmt, esc, strictDate, today, uniqueCompoundNames } from './util.js';
 
 /** Hash estável nome → índice 0-7 → variável CSS --c1..--c8 */
 export function compoundColorVar(name) {
@@ -152,7 +152,29 @@ export function calSetView(v) {
 export function calSelect(s) {
   calendarSelected = s;
   calendarFocus = s.slice(0, 7);
-  render();
+  for (const day of document.querySelectorAll?.('.calendar-day[data-id]') || []) {
+    const selected = day.dataset.id === s;
+    day.classList.toggle('selected', selected);
+    day.setAttribute('aria-pressed', String(selected));
+  }
+}
+
+let lastCalendarClick;
+
+export function activateCalendarDay(trigger, detail) {
+  const date = trigger.dataset.id;
+  if (!strictDate(date)) {
+    return;
+  }
+  calSelect(date);
+  const now = performance.now();
+  const repeated = lastCalendarClick?.trigger === trigger && now - lastCalendarClick.at <= 450;
+  if (detail === 0 || detail === 2 || repeated) {
+    lastCalendarClick = null;
+    openCalendarDay(date);
+  } else {
+    lastCalendarClick = { trigger, at: now };
+  }
 }
 
 export function resetCalendarDate() {
@@ -238,14 +260,71 @@ export function calendarPage() {
     }
     byDate.get(a.date).push(a);
   }
-  const chosen = db.applications
-    .filter((a) => a.date === calendarSelected)
-    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   const heading =
     calendarView === 'month' ? monthTitle : `Semana de ${dateFmt(days[0])} a ${dateFmt(days[6])}`;
   const calendarClass =
     calendarView === 'week' ? 'calendar-grid calendar-week-grid' : 'calendar-grid';
-  return `<h1>Calendário de aplicações</h1><div class="panel calendar-panel"><div class="calendar-tools"><div class="row"><button type="button" data-action="cal-prev" aria-label="Período anterior">‹</button><button type="button" data-action="cal-today">Hoje</button><button type="button" data-action="cal-next" aria-label="Próximo período">›</button></div><div class="row"><button type="button" class="${calendarView === 'month' ? 'primary' : ''}" data-action="cal-view" data-id="month">Mês</button><button type="button" class="${calendarView === 'week' ? 'primary' : ''}" data-action="cal-view" data-id="week">Semana</button></div></div><h2>${esc(heading)}</h2><div class="${calendarClass}">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((w) => `<div class="calendar-weekday">${w}</div>`).join('')}${days.map((s) => calendarDayHTML(s, byDate.get(s) || [])).join('')}</div></div><div class="panel calendar-list"><h2 id="calendarDayTitle" tabindex="-1">Aplicações de ${dateFmt(calendarSelected)} <span class="pill">${chosen.length}</span></h2><button type="button" class="primary" data-action="quick-register-date" data-id="${esc(calendarSelected)}">+ Nova aplicação</button>${chosen.length ? chosen.map((a) => `<div class="item"><b>${esc(a.time || 'Horário não informado')}</b><p>${a.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === a.cycleId)?.name || 'Sem ciclo')}${a.notes ? ' • ' + esc(a.notes) : ''}</p><div class="row">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div></div>`).join('') : '<p class="empty">Nenhuma aplicação registrada neste dia.</p>'}</div>`;
+  return `<h1>Calendário de aplicações</h1><div class="panel calendar-panel"><div class="calendar-tools"><div class="row"><button type="button" data-action="cal-prev" aria-label="Período anterior">‹</button><button type="button" data-action="cal-today">Hoje</button><button type="button" data-action="cal-next" aria-label="Próximo período">›</button></div><div class="row"><button type="button" class="${calendarView === 'month' ? 'primary' : ''}" data-action="cal-view" data-id="month">Mês</button><button type="button" class="${calendarView === 'week' ? 'primary' : ''}" data-action="cal-view" data-id="week">Semana</button></div></div><h2>${esc(heading)}</h2><div class="${calendarClass}">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((w) => `<div class="calendar-weekday">${w}</div>`).join('')}${days.map((s) => calendarDayHTML(s, byDate.get(s) || [])).join('')}</div></div>`;
+}
+
+function calendarDayDetails(date) {
+  const chosen = db.applications
+    .filter((a) => a.date === date)
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  return `<div class="panel app-form-panel calendar-list"><h2 id="calendarDayTitle" tabindex="-1">Aplicações de ${dateFmt(date)} <span class="pill">${chosen.length}</span></h2><button type="button" class="primary" data-action="quick-register-date" data-id="${esc(date)}">+ Nova aplicação</button>${chosen.length ? chosen.map((a) => `<div class="item"><b>${esc(a.time || 'Horário não informado')}</b><p>${a.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === a.cycleId)?.name || 'Sem ciclo')}${a.notes ? ' • ' + esc(a.notes) : ''}</p><div class="row">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div></div>`).join('') : '<p class="empty">Nenhuma aplicação registrada neste dia.</p>'}</div>`;
+}
+
+function openCalendarDay(date) {
+  const previous = $('calendarDayDialog');
+  if (previous?.open) {
+    return;
+  }
+  previous?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'calendarDayDialog';
+  dialog.className = 'app-form-dialog calendar-day-dialog';
+  dialog.dataset.date = date;
+  dialog.setAttribute('aria-labelledby', 'calendarDayTitle');
+  const details = calendarDayDetails(date);
+  dialog.dataset.details = details;
+  dialog.innerHTML =
+    '<button type="button" class="dialog-close" data-close aria-label="Fechar aplicações do dia">×</button>' +
+    details;
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog || event.target.closest('[data-close]')) {
+      dialog.close();
+    }
+  });
+  dialog.addEventListener(
+    'close',
+    () => {
+      if (!dialog.isConnected) {
+        return;
+      }
+      dialog.remove();
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || dialog.contains(focused)) {
+        document.querySelector(`.calendar-day[data-id="${date}"]`)?.focus({ preventScroll: true });
+      }
+    },
+    { once: true },
+  );
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  $('calendarDayTitle')?.focus({ preventScroll: true });
+}
+
+export function refreshCalendarDayDialog() {
+  const dialog = $('calendarDayDialog');
+  if (!dialog?.open || $('appFormDialog')?.open) {
+    return;
+  }
+  const next = calendarDayDetails(dialog.dataset.date);
+  if (next !== dialog.dataset.details) {
+    dialog.dataset.details = next;
+    dialog.querySelector('.calendar-list').outerHTML = next;
+    $('calendarDayTitle')?.focus({ preventScroll: true });
+  }
 }
 
 export function homeCalendar() {
