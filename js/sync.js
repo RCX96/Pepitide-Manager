@@ -34,6 +34,8 @@ export function getSupabaseConfig() {
   return { url, key };
 }
 
+let recoveryPending = false;
+
 export function initSupabase() {
   const { url, key } = getSupabaseConfig();
   if (!url || !key) {
@@ -62,13 +64,19 @@ export function initSupabase() {
           if (data?.session?.user) {
             updateSupabaseUser(data.session.user);
             updateSupabaseSyncStatus('Conectado');
-            syncWithCloud();
+            if (!recoveryPending) {
+              syncWithCloud();
+            }
           }
         })
         .catch(() => {});
       supabaseClient.auth.onAuthStateChange((event, session) => {
         updateSupabaseUser(session?.user || null);
-        if (session?.user && event === 'SIGNED_IN') {
+        if (session?.user && event === 'PASSWORD_RECOVERY') {
+          recoveryPending = true;
+          setTimeout(showPasswordRecovery, 0);
+        }
+        if (session?.user && event === 'SIGNED_IN' && !recoveryPending) {
           pullFromCloud({ replaceLocal: true });
         }
         if (tab === 'configuracoes') {
@@ -232,7 +240,7 @@ export function scheduleCloudSync() {
 }
 
 export async function syncWithCloud() {
-  if (loadError) {
+  if (loadError || recoveryPending) {
     return;
   }
   if (!supabaseClient || !supabaseUser) {
@@ -563,21 +571,72 @@ export async function handleSupabaseSignOut() {
   }
 }
 
+function showPasswordRecovery() {
+  if (document.getElementById('cloudRecoveryDialog')) {
+    return;
+  }
+  const dialog = document.createElement('dialog');
+  dialog.id = 'cloudRecoveryDialog';
+  dialog.setAttribute('aria-labelledby', 'cloudRecoveryTitle');
+  dialog.innerHTML =
+    '<h2 id="cloudRecoveryTitle">Definir nova senha</h2>' +
+    '<form><label for="cloudNewPassword">Nova senha (mínimo 6 caracteres)</label>' +
+    '<input id="cloudNewPassword" type="password" minlength="6" required autocomplete="new-password">' +
+    '<p role="alert" hidden></p><button class="primary" type="submit">Salvar nova senha</button></form>';
+  const form = dialog.querySelector('form');
+  const password = dialog.querySelector('input');
+  const submit = dialog.querySelector('button');
+  const alert = dialog.querySelector('[role="alert"]');
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    alert.hidden = true;
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password: password.value });
+      if (error) {
+        throw error;
+      }
+      recoveryPending = false;
+      dialog.close();
+      dialog.remove();
+      showToast('Senha da nuvem atualizada.');
+      void syncWithCloud();
+    } catch {
+      alert.textContent =
+        'Não foi possível atualizar a senha. Tente novamente ou solicite um novo link.';
+      alert.hidden = false;
+    } finally {
+      password.value = '';
+      submit.disabled = false;
+    }
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 export async function handlePasswordReset() {
   const email = await promptDialog({
     title: 'Recuperar senha',
     text: 'Digite o e-mail da sua conta:',
+    value: document.getElementById('cloudEmail')?.value || '',
   });
-  if (!email) {
+  if (!email?.trim()) {
     return;
   }
   try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+    const client = supabaseClient || initSupabase();
+    if (!client) {
+      showToast('Não foi possível conectar à nuvem. Tente novamente.', 'error');
+      return;
+    }
+    const redirectTo = new URL('../', import.meta.url).href;
+    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
     if (error) {
       showToast('Erro: ' + error.message, 'error');
       return;
     }
-    showToast('Enviamos um link de recuperação para o seu e-mail.');
+    showToast('Se o e-mail estiver cadastrado, você receberá um link de recuperação.');
   } catch (e) {
     showToast('Erro: ' + e.message, 'error');
   }
@@ -612,7 +671,7 @@ export async function deleteCloudData() {
 
 export function cloudSyncPanel() {
   if (!supabaseUser) {
-    return `<div class="panel"><h2>Sincronização na nuvem</h2><p class="muted">Crie sua conta uma vez. Depois disso, cada registro sobe sozinho para a nuvem e abre no celular e no computador.</p><label for="cloudEmail">E-mail</label><input type="email" id="cloudEmail" placeholder="seu@email.com" autocomplete="email"><label for="cloudPassword">Senha (mínimo 6 caracteres)</label><input type="password" id="cloudPassword" placeholder="Sua senha" autocomplete="current-password"><div class="row actions">${button('Criar conta', 'cloud-signup', '', 'primary')}${button('Já tenho conta', 'cloud-login')}</div><p class="muted">Primeiro acesso? Use <strong>Criar conta</strong>. Depois, use <strong>Já tenho conta</strong> com o mesmo e-mail e senha.</p>${
+    return `<div class="panel"><h2>Sincronização na nuvem</h2><p class="muted">Crie sua conta uma vez. Depois disso, cada registro sobe sozinho para a nuvem e abre no celular e no computador.</p><label for="cloudEmail">E-mail</label><input type="email" id="cloudEmail" placeholder="seu@email.com" autocomplete="email"><label for="cloudPassword">Senha (mínimo 6 caracteres)</label><input type="password" id="cloudPassword" placeholder="Sua senha" autocomplete="current-password"><div class="row actions">${button('Criar conta', 'cloud-signup', '', 'primary')}${button('Já tenho conta', 'cloud-login')}${button('Esqueci minha senha', 'cloud-reset-password')}</div><p class="muted">Primeiro acesso? Use <strong>Criar conta</strong>. Depois, use <strong>Já tenho conta</strong> com o mesmo e-mail e senha.</p>${
       supabaseSyncError
         ? `<p class="muted"><strong>Último erro:</strong> ${esc(supabaseSyncError)}</p>`
         : ''
