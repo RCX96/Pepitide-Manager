@@ -32,7 +32,7 @@ import {
   shareBackup,
   verifyLocalData,
 } from './backup.js';
-import { calMove, calSelect, calSetView, calToday } from './calendar.js';
+import { activateCalendarDay, calMove, calSetView, calToday } from './calendar.js';
 import {
   changeCycleStatus,
   openCycleForm,
@@ -141,10 +141,7 @@ export async function handleAction(e) {
       clearApplicationFilters();
       break;
     case 'cal-select':
-      if (id) {
-        calSelect(id);
-        document.getElementById('calendarDayTitle')?.focus();
-      }
+      activateCalendarDay(btn, e.detail);
       break;
     case 'quick-register-date':
       if (id) {

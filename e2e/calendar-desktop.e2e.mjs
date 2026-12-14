@@ -94,25 +94,36 @@ for (const theme of ['light', 'dark']) {
         animations: 'disabled',
       });
     }
-    await day.click();
+    const otherDay = page.locator('.calendar-day[data-id="2026-12-09"]');
+    await otherDay.click();
+    await expect(otherDay).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#calendarDayDialog')).toHaveCount(0);
+    await day.dblclick();
     await expect(page.locator('#calendarDayTitle')).toBeFocused();
     await expect(page.locator('.calendar-list .item')).toHaveCount(4);
     await expect(page.locator('.calendar-list')).toContainText('Composto D');
-    await page.locator('.calendar-day[data-id="2026-12-09"]').click();
+    await page.keyboard.press('Escape');
+    await expect(day).toBeFocused();
+    await page.locator('.calendar-day[data-id="2026-12-09"]').press('Enter');
     await expect(page.locator('.calendar-list')).toContainText(
       'Composto de nome mais longo para teste',
     );
   });
 }
 
-test('calendário mobile continua compacto, sem cartões de desktop', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seed(page, 'dark');
-  await page.goto('/');
-  const day = page.locator(`.calendar-day[data-id="${date}"]`);
-  await expect(day.locator('.calendar-desktop-entries')).toBeHidden();
-  await expect(day.locator('.calendar-count .cal-dots')).toBeVisible();
-  await expect(page.locator('.cal-legend')).toBeVisible();
-  await day.click();
-  await expect(page.locator('.calendar-list .item')).toHaveCount(4);
+test.describe('calendário por toque', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('calendário mobile continua compacto, sem cartões de desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page, 'dark');
+    await page.goto('/');
+    const day = page.locator(`.calendar-day[data-id="${date}"]`);
+    await expect(day.locator('.calendar-desktop-entries')).toBeHidden();
+    await expect(day.locator('.calendar-count .cal-dots')).toBeVisible();
+    await expect(page.locator('.cal-legend')).toBeVisible();
+    await day.tap();
+    await expect(page.locator('#calendarDayDialog')).toHaveCount(0);
+    await day.tap();
+    await expect(page.locator('.calendar-list .item')).toHaveCount(4);
+  });
 });

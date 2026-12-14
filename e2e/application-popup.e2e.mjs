@@ -171,7 +171,7 @@ for (const view of ['Mês', 'Semana']) {
     await page.getByRole('button', { name: view, exact: true }).click();
     for (const day of [date, '2026-11-21']) {
       const dayButton = page.locator(`.calendar-day[data-id="${day}"]`);
-      await dayButton.click();
+      await dayButton.dblclick();
       await expect(dayButton).toHaveAttribute('aria-pressed', 'true');
       await expect(modal(page)).toHaveCount(0);
       await expect(page.locator('.calendar-list')).toContainText(
@@ -184,6 +184,8 @@ for (const view of ['Mês', 'Semana']) {
       await expect(modal(page).locator('#appDate')).toHaveValue(day);
       await page.keyboard.press('Escape');
       await expect(register).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dayButton).toBeFocused();
     }
   });
 }
@@ -253,7 +255,7 @@ test('edita e duplica pelo calendário, voltando para hoje ao recarregar', async
   await seed(page, [original]);
   await page.goto('/');
   await page.getByRole('button', { name: 'Mês', exact: true }).click();
-  await page.locator(`.calendar-day[data-id="${date}"]`).click();
+  await page.locator(`.calendar-day[data-id="${date}"]`).dblclick();
   const list = page.locator('.calendar-list');
   await list.getByRole('button', { name: 'Editar' }).click();
   await modal(page).locator('#appNotes').fill('Editado pelo calendário');
@@ -267,7 +269,7 @@ test('edita e duplica pelo calendário, voltando para hoje ao recarregar', async
   await page.reload();
   await expect(page.locator('.calendar-grid')).not.toHaveClass(/calendar-week-grid/);
   await expect(page.locator('.calendar-day.selected')).toHaveAttribute('data-id', currentDate);
-  await page.locator(`.calendar-day[data-id="${date}"]`).click();
+  await page.locator(`.calendar-day[data-id="${date}"]`).dblclick();
   await expect(list.locator('.item')).toHaveCount(2);
   expect((await stored(page)).find((entry) => entry.id === original.id).notes).toBe(
     'Editado pelo calendário',
