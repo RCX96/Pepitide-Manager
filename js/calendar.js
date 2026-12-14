@@ -275,9 +275,11 @@ function calendarDayDetails(date) {
 }
 
 function openCalendarDay(date) {
-  if ($('calendarDayDialog')?.open) {
+  const previous = $('calendarDayDialog');
+  if (previous?.open) {
     return;
   }
+  previous?.remove();
   const dialog = document.createElement('dialog');
   dialog.id = 'calendarDayDialog';
   dialog.className = 'app-form-dialog calendar-day-dialog';
@@ -296,8 +298,14 @@ function openCalendarDay(date) {
   dialog.addEventListener(
     'close',
     () => {
+      if (!dialog.isConnected) {
+        return;
+      }
       dialog.remove();
-      document.querySelector(`.calendar-day[data-id="${date}"]`)?.focus({ preventScroll: true });
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || dialog.contains(focused)) {
+        document.querySelector(`.calendar-day[data-id="${date}"]`)?.focus({ preventScroll: true });
+      }
     },
     { once: true },
   );
