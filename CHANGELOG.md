@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.41.10
+
+- Agrupa o histórico de aplicações por data e mostra os filtros ativos.
+- Destaca aplicações adicionais no calendário e separa os ciclos por estado.
+- Confirma a gravação no aparelho e mostra o estado da sincronização.
+
 ## 2.41.9
 
 - **Meus Ciclos:** os botões do cartão ficam alinhados em grade, com rótulos curtos Aplicações e Imprimir.
