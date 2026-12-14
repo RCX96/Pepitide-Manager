@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.41.11
+
+- Permite recuperar a senha da nuvem na tela de login e definir uma nova senha ao voltar do link de recuperação.
+
 ## 2.41.10
 
 - Agrupa o histórico de aplicações por data e mostra os filtros ativos.
