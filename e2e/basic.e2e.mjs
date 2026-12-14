@@ -8,7 +8,7 @@ test('abre a tela inicial e mostra o calendário', async ({ page }) => {
 
 test('navega entre as abas principais', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /ciclos/i }).click();
+  await page.getByRole('button', { name: 'CICLOS', exact: true }).click();
   await expect(page.getByText('Ciclos salvos')).toBeVisible();
   await page.getByRole('button', { name: /ajustes/i }).click();
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
@@ -16,7 +16,7 @@ test('navega entre as abas principais', async ({ page }) => {
 
 test('cria um ciclo e registra uma aplicação', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /ciclos/i }).click();
+  await page.getByRole('button', { name: 'CICLOS', exact: true }).click();
   await page.getByRole('button', { name: '+ Novo ciclo', exact: true }).click();
   await page.locator('input[name="name"]').fill('Ciclo E2E');
   await page.getByRole('button', { name: 'Salvar ciclo' }).click();
@@ -44,7 +44,7 @@ test('busca sem perder o foco', async ({ page }) => {
 
 test('abre a aba pela URL e volta com o botão do navegador', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'CICLOS' }).click();
+  await page.getByRole('button', { name: 'CICLOS', exact: true }).click();
   await expect(page).toHaveURL(/tab=ciclos/);
   await expect(page.getByText('Ciclos salvos')).toBeVisible();
   await page.goBack();
@@ -63,6 +63,7 @@ test('editar aplicação foca o primeiro campo do formulário', async ({ page })
   await dialog.locator('#compoundDose0').fill('1');
   await dialog.locator('select[name="cycleId"]').selectOption({ label: 'Ciclo foco' });
   await dialog.getByRole('button', { name: /Salvar aplicação/ }).click();
+  await page.getByLabel('Ações da aplicação').click();
   await page.getByRole('button', { name: 'Editar' }).click();
   dialog = page.locator('dialog#appFormDialog');
   await expect(dialog).toBeVisible();
@@ -312,4 +313,24 @@ test('página de aplicações só abre o formulário pelo botão', async ({ page
   await expect(button).toBeVisible();
   await button.click();
   await expect(page.locator('dialog#appFormDialog')).toBeVisible();
+});
+
+test('atalhos escolhidos no Início persistem e navegam para as telas corretas', async ({
+  page,
+}) => {
+  await page.goto('/?tab=configuracoes');
+  await page.getByText('Atalhos do Início', { exact: true }).click();
+  await page.getByLabel('Primeiro atalho').selectOption('reports');
+  await page.getByLabel('Segundo atalho').selectOption('reports');
+  await page.getByRole('button', { name: 'Salvar atalhos' }).click();
+  await expect(page.getByText('Escolha dois atalhos diferentes.')).toBeVisible();
+  await page.getByLabel('Segundo atalho').selectOption('applications');
+  await page.getByRole('button', { name: 'Salvar atalhos' }).click();
+  await expect(page.getByText('Atalhos do Início salvos.')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'INÍCIO', exact: true }).click();
+  const today = page.locator('.today-panel');
+  await expect(today.getByRole('button')).toHaveText(['Relatórios', 'Histórico de aplicações']);
+  await today.getByRole('button', { name: 'Relatórios' }).click();
+  await expect(page.getByRole('heading', { name: 'Relatórios e exportação' })).toBeVisible();
 });

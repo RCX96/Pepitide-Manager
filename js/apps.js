@@ -20,6 +20,7 @@ import {
   promptDialog,
   render,
   recordSaveStatusHTML,
+  recordActions,
   showRecordSaved,
   setFieldError,
   showToast,
@@ -243,7 +244,7 @@ export function applicationListHTML() {
           records
             .map(
               (x) =>
-                `<div class="item ${x.id === editing ? 'is-editing' : ''}"><div class="row between"><b>${esc(x.time || 'Sem horário')}</b></div><p class="history-compounds">${x.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === x.cycleId)?.name || 'Sem ciclo')} ${x.notes ? '• ' + esc(x.notes) : ''}</p><div class="row">${button('Duplicar', 'copy-app', x.id)}${button('Editar', 'edit-app', x.id)}${button('Excluir', 'delete-app', x.id, 'danger')}</div></div>`,
+                `<div class="item ${x.id === editing ? 'is-editing' : ''}"><div class="row between"><b>${esc(x.time || 'Sem horário')}</b>${recordActions(x.id)}</div><p class="history-compounds">${x.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === x.cycleId)?.name || 'Sem ciclo')} ${x.notes ? '• ' + esc(x.notes) : ''}</p></div>`,
             )
             .join('') +
           '</section>',

@@ -119,6 +119,12 @@ test.describe('calendário por toque', () => {
     await page.goto('/');
     const day = page.locator(`.calendar-day[data-id="${date}"]`);
     await expect(day.locator('.calendar-desktop-entries')).toBeHidden();
+    await expect(day.locator('.calendar-mobile-entry')).toBeVisible();
+    await expect(day.locator('.calendar-mobile-time')).toHaveText('08:30');
+    await expect(day.locator('.calendar-mobile-name')).toHaveText('Composto A');
+    await expect(day.locator('.calendar-mobile-more')).toHaveText('+3');
+    await page.getByRole('button', { name: 'Mês', exact: true }).click();
+    await expect(day.locator('.calendar-mobile-entry')).toHaveCount(0);
     await expect(day.locator('.calendar-count .cal-dots')).toBeVisible();
     await expect(page.locator('.cal-legend')).toBeVisible();
     await day.tap();
