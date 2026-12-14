@@ -9,14 +9,14 @@ compostos e não substitui orientação profissional.
 
 - Fontes: <https://github.com/RCX96/Pepitide-Manager>
 - App: <https://rcx96.github.io/Pepitide-Manager/>
-- Versão atual: 2.41.11
+- Versão atual: 2.41.12
 
 ## O que faz
 
-- **Aplicações:** o formulário abre em popup pelo botão "Nova aplicação" ou por Editar/Duplicar; data, horário, ciclo vinculado, compostos por seringa e observações; modelos de preenchimento e histórico recolhível.
+- **Aplicações:** o formulário abre em popup pelo botão "Nova aplicação" ou por Editar/Duplicar; data, horário, ciclo vinculado, compostos por seringa e observações; modelos de preenchimento e histórico recolhível. Um cadastro novo pode ser retomado ou descartado após recarregar. O rascunho fica no navegador e não entra no histórico até salvar.
 - **Ciclos:** início, fim, pausas e retomadas; linha do tempo de progresso e agrupamento de ciclos finalizados.
 - **Início:** bloco "Hoje" com data por extenso, registros do dia, atalho rápido de repetição, botão que abre o formulário de aplicação em popup e agenda do dia e calendário mensal/semanal com modelos vinculados ao planejamento.
-- **Relatórios:** gráficos de resumo visual (aplicações por semana em SVG e barras por composto), filtros por período e ciclo, exportação CSV e impressão/PDF; tabelas de aplicações e ciclos empilhadas, em largura total e recolhíveis.
+- **Relatórios:** gráficos de resumo visual (aplicações por semana em SVG e barras por composto), filtros por período e ciclo, atalhos Este mês e Últimos 30 dias, exportação CSV e impressão/PDF; tabelas de aplicações e ciclos empilhadas, em largura total e recolhíveis.
 - **Aparência e temas:** suporte a tema escuro, claro e automático com seletor em Ajustes e tipografia Inter local.
 - **Ajustes:** backup JSON com checksum SHA-256 de corrupção (não comprova autenticidade),
   restauração validada, lixeira e diagnóstico de integridade.
@@ -101,8 +101,7 @@ Ao entrar, o app baixa os dados da nuvem e substitui os dados locais desse apare
 - O status **Sincronizado** confirma o último envio ou carregamento concluído.
 - Sem internet, o app continua salvando no navegador. Quando a conexão voltar, toque em
   **Sincronizar agora**.
-- A sincronização não mescla alterações feitas em dois aparelhos. Se dois aparelhos editarem sem
-  sincronizar, o envio de um deles pode substituir o estado salvo pelo outro.
+- Antes de enviar, o app combina registros locais e remotos por identificador. Se outro aparelho gravar durante o envio, as alterações locais ficam pendentes para a próxima tentativa.
 - O backup JSON continua separado. A nuvem guarda o estado atual e não mantém versões antigas.
 
 ### Resolva os erros mais comuns
@@ -175,13 +174,13 @@ configurado em `js/state.js`.
 
 - `index.html` exibe a versão no rodapé e carrega `js/bootstrap.js`/`styles.css` com `?v=<versão>`.
 - Cada versão publicada recebe uma tag e uma release no GitHub (`v2.4`, por exemplo).
-- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.41.11`); ao publicar,
+- O cache do service worker usa o mesmo número (`peptide-manager-shell-v2.41.12`); ao publicar,
   atualize `CACHE_VERSION` em `service-worker.js` e o `?v=` em `index.html`. O app mostra
   “Nova versão disponível” quando a versão nova assume o controle.
 
 ## Limitações conhecidas
 
-- A sincronização não mescla alterações simultâneas entre aparelhos.
+- Para um mesmo registro, a edição com o horário de atualização mais recente prevalece. A mesclagem não combina mudanças campo a campo.
 - O conteúdo local não é criptografado, salvo no backup criptografado com senha própria.
 - Os testes de interface (Playwright) cobrem navegação, registro, busca e foco; o acesso ao
   dispositivo físico não é automatizado.
@@ -192,5 +191,5 @@ configurado em `js/state.js`.
 - O servidor de testes só escuta em `127.0.0.1:4173`, não reaproveita um servidor existente e disponibiliza apenas os arquivos publicados da PWA. O Chromium de testes bloqueia a resolução dos domínios Supabase; os testes de concorrência usam um serviço simulado e dados fictícios.
 - O CI roda testes unitários e toda a suíte E2E em pull requests. A publicação só pode partir da `main` e depende dessas duas suítes.
 - Para validar a nuvem de ponta a ponta, use um projeto Supabase **separado**, com a tabela `user_data`, chave única em `user_id`, `updated_at` e políticas RLS equivalentes. Configure apenas credenciais de homologação e use contas fictícias; nunca reutilize dados ou contas de produção. Valide dois dispositivos concorrentes, edição offline, reenvio pendente e exclusões antes de publicar.
-- A sincronização consulta e mescla a versão remota antes de escrever, condiciona a atualização à revisão `updated_at` e mantém alterações pendentes caso outro dispositivo grave primeiro. O teste simulado verifica esses casos, mas não substitui a validação do projeto Supabase dedicado.
+- A sincronização consulta e mescla a versão remota antes de escrever, condiciona a atualização à revisão `updated_at` e mantém alterações pendentes caso outro dispositivo grave primeiro. Os testes simulam dois aparelhos com armazenamento independente, incluindo volta da rede, reenvio após gravação concorrente e preservação de exclusões. Ainda é preciso validar esses cenários em um projeto Supabase dedicado para confirmar o comportamento da rede e das políticas de acesso.
 - Em Ajustes, **Versões locais dos dados** permite optar por manter até três estados anteriores validados (limite total de aproximadamente 512 KiB). As versões podem ser exportadas como JSON com checksum e restauradas pelo fluxo de importação. São cópias no mesmo navegador e não possuem criptografia adicional; mantenha backups externos e criptografados. Desativar a função permite apagar as versões, sem afetar os registros vigentes.

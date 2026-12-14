@@ -1,6 +1,6 @@
 {
   "name": "pepitide-manager",
-  "version": "2.41.11",
+  "version": "2.41.12",
   "description": "PWA de registro pessoal de aplicações e ciclos.",
   "private": true,
   "type": "module",

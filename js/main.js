@@ -41,7 +41,12 @@ import {
   submitCycle,
 } from './cycles.js';
 import { removeLock, setLock, unlockApp } from './lock.js';
-import { exportApplicationHistoryCSV, exportReportCSV, reportSet } from './reports.js';
+import {
+  exportApplicationHistoryCSV,
+  exportReportCSV,
+  reportSet,
+  setReportPeriod,
+} from './reports.js';
 import {
   CYCLE_ID_RE,
   appDraft,
@@ -294,6 +299,9 @@ export async function handleAction(e) {
       if (id) {
         calSetView(id);
       }
+      break;
+    case 'report-period':
+      setReportPeriod(id);
       break;
     case 'report-set':
       reportSet();

@@ -433,3 +433,60 @@ test('agenda e planejamento não aparecem', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Planejamento' })).toHaveCount(0);
   await expect(page.locator('[data-action="new-plan"]')).toHaveCount(0);
 });
+
+test('rascunho local sobrevive à recarga e pode ser retomado ou descartado', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, []);
+  await page.goto('/?tab=aplicacoes');
+  await openNew(page);
+  const dialog = modal(page);
+  await dialog.locator('#appCycle').selectOption('c1d2');
+  await dialog.locator('#compoundName0').fill('Composto fictício');
+  await dialog.locator('#compoundDose0').fill('1');
+  await dialog.locator('#appNotes').fill('Rascunho de teste');
+  const close = await dialog.getByRole('button', { name: 'Fechar' }).boundingBox();
+  expect(close.width).toBeGreaterThanOrEqual(44);
+  expect(close.height).toBeGreaterThanOrEqual(44);
+
+  await page.reload();
+  expect(await stored(page)).toHaveLength(0);
+  await openNew(page);
+  await dialog.getByRole('button', { name: 'Continuar rascunho' }).press('Enter');
+  await expect(dialog.locator('#appDate')).toBeFocused();
+  await expect(dialog.locator('#appCycle')).toHaveValue('c1d2');
+  await expect(dialog.locator('#compoundName0')).toHaveValue('Composto fictício');
+  await expect(dialog.locator('#appNotes')).toHaveValue('Rascunho de teste');
+  await submit(page);
+  expect(await stored(page)).toHaveLength(1);
+
+  await openNew(page);
+  await expect(dialog.getByRole('button', { name: 'Continuar rascunho' })).toHaveCount(0);
+  await dialog.locator('#appNotes').fill('Descartar este');
+  await page.keyboard.press('Escape');
+  await openNew(page);
+  await dialog.getByRole('button', { name: 'Descartar rascunho' }).click();
+  await expect(dialog.locator('#appDate')).toBeFocused();
+  await expect(dialog.locator('#appNotes')).toHaveValue('');
+  await page.reload();
+  await openNew(page);
+  await expect(dialog.getByRole('button', { name: 'Continuar rascunho' })).toHaveCount(0);
+});
+
+test('atalhos dos relatórios atualizam período e mantêm o foco', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T15:00:00Z'));
+  await seed(page, [
+    original,
+    { ...original, id: 'older-report', date: '2026-10-23', notes: 'Fora do período' },
+  ]);
+  await page.goto('/?tab=relatorios');
+  const month = page.getByRole('button', { name: 'Este mês' });
+  await month.press('Enter');
+  await expect(month).toBeFocused();
+  await expect(page.locator('#reportFrom')).toHaveValue('2026-11-01');
+  await expect(page.locator('#reportTo')).toHaveValue('2026-11-22');
+  const recent = page.getByRole('button', { name: 'Últimos 30 dias' });
+  await recent.press('Enter');
+  await expect(recent).toBeFocused();
+  await expect(page.locator('#reportFrom')).toHaveValue('2026-10-24');
+  await expect(page.locator('.report-tables')).not.toContainText('Fora do período');
+});
