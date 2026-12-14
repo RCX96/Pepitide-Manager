@@ -488,20 +488,12 @@ main {
   margin: 4px 0 0;
 }
 
-.today-app-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 @media (max-width: 480px) {
   .today-app {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .today-app-actions button {
-    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
   }
 }
 
@@ -2075,4 +2067,79 @@ footer {
 }
 .calendar-day[data-action='cal-select'] {
   touch-action: manipulation;
+}
+
+.record-actions {
+  position: relative;
+  margin: 0;
+  min-inline-size: var(--touch-min);
+}
+
+.record-actions > summary {
+  display: list-item;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin-inline-start: auto;
+  color: var(--text-strong);
+  font-size: 1.35rem;
+  line-height: var(--touch-min);
+  text-align: center;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.record-actions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.record-actions > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.record-action-buttons {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 100%;
+  z-index: 5;
+  display: grid;
+  min-inline-size: 8.5rem;
+  padding: var(--space-2);
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.today-app > .record-actions {
+  align-self: start;
+}
+
+.calendar-mobile-entry {
+  display: none;
+}
+
+@media (max-width: 999px) {
+  .calendar-week-grid .calendar-day:has(.calendar-mobile-entry) .calendar-count {
+    display: none;
+  }
+
+  .calendar-mobile-entry {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    line-height: 1.25;
+    font-size: 0.625rem;
+  }
+
+  .calendar-mobile-time,
+  .calendar-mobile-more {
+    font-weight: 700;
+  }
+
+  .calendar-mobile-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }

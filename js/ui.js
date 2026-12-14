@@ -28,6 +28,7 @@ import {
   updateEditing,
   updateSuppressHomeCalendar,
   updateTab,
+  writeViewPreference,
 } from './state.js';
 import { cloudSyncPanel, hasPendingPush } from './sync.js';
 import {
@@ -214,6 +215,65 @@ export function promptDialog({ title, text, type = 'text', value = '' } = {}) {
 
 export const button = (label, action, id = '', cls = '', extra = '') =>
   `<button type="button" class="${cls}" data-action="${action}"${id !== '' && id !== null && id !== undefined ? ` data-id="${esc(id)}"` : ''}${extra}>${label}</button>`;
+
+export function recordActions(id) {
+  return `<details class="record-actions"><summary aria-label="Ações da aplicação" title="Ações da aplicação">⋯</summary>
+    <div class="row record-action-buttons">${button('Editar', 'edit-app', id)}${button('Duplicar', 'copy-app', id)}${button('Excluir', 'delete-app', id, 'danger')}</div>
+  </details>`;
+}
+
+const homeShortcutChoices = {
+  register: 'Registrar aplicação',
+  repeat: 'Repetir último registro',
+  cycles: 'Meus ciclos',
+  applications: 'Histórico de aplicações',
+  reports: 'Relatórios',
+};
+
+function homeShortcuts() {
+  const saved = readViewPreference('home-shortcuts', []);
+  return Array.isArray(saved) &&
+    saved.length === 2 &&
+    saved[0] !== saved[1] &&
+    saved.every((key) => Object.hasOwn(homeShortcutChoices, key))
+    ? saved
+    : ['register', 'repeat'];
+}
+
+function homeShortcutsPanel() {
+  const choices = homeShortcuts();
+  const options = (selected) =>
+    Object.entries(homeShortcutChoices)
+      .map(
+        ([key, label]) =>
+          `<option value="${key}" ${selected === key ? 'selected' : ''}>${label}</option>`,
+      )
+      .join('');
+  return `<details class="panel" data-details-key="home-shortcuts-settings">
+    <summary>Atalhos do Início</summary>
+    <form data-form="home-shortcuts">
+      <div class="two">
+        <div><label for="homeShortcutFirst">Primeiro atalho</label><select id="homeShortcutFirst" name="first">${options(choices[0])}</select></div>
+        <div><label for="homeShortcutSecond">Segundo atalho</label><select id="homeShortcutSecond" name="second">${options(choices[1])}</select></div>
+      </div>
+      <button type="submit" class="primary">Salvar atalhos</button>
+    </form>
+  </details>`;
+}
+
+export function saveHomeShortcuts(form) {
+  const values = new FormData(form);
+  const shortcuts = [values.get('first'), values.get('second')];
+  if (
+    shortcuts[0] === shortcuts[1] ||
+    !shortcuts.every((key) => Object.hasOwn(homeShortcutChoices, key))
+  ) {
+    showToast('Escolha dois atalhos diferentes.', 'error');
+    return;
+  }
+  writeViewPreference('home-shortcuts', shortcuts);
+  showToast('Atalhos do Início salvos.');
+}
 
 export const navs = [
   [
@@ -404,7 +464,7 @@ export function extraPanels() {
         n.toLocaleLowerCase('pt-BR').includes(catalogFilter.toLocaleLowerCase('pt-BR')),
     );
     const theme = getSavedTheme();
-    return `<div class="panel"><h2>Aparência</h2><div class="theme-picker row"><button type="button" class="${theme === 'auto' ? 'primary' : ''}" data-action="set-theme" data-id="auto">Automático</button><button type="button" class="${theme === 'dark' ? 'primary' : ''}" data-action="set-theme" data-id="dark">Escuro</button><button type="button" class="${theme === 'light' ? 'primary' : ''}" data-action="set-theme" data-id="light">Claro</button></div></div><div class="panel"><h2>Catálogo de compostos</h2><input id="catalogFilter" type="search" placeholder="Filtrar catálogo" value="${esc(catalogFilter)}" data-filter="catalog"><div class="catalog-list">${names.length ? names.map((name) => `<div class="row between catalog-row"><span>${esc(name)}</span><span class="row catalog-actions"><button type="button" class="icon-btn" data-action="rename-compound" data-id="${esc(name)}" aria-label="Renomear ${esc(name)}" title="Renomear"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="icon-btn danger" data-action="remove-compound-name" data-id="${esc(name)}" aria-label="Remover ${esc(name)}" title="Remover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>`).join('') : emptyState('As sugestões aparecem conforme você registra.')}</div></div><div class="panel"><h2>Proteção local</h2>${localStorage.getItem('peptide-manager-lock-v1') ? button('Alterar código local', 'set-lock') + button('Remover código local', 'remove-lock') : button('Criar código local', 'set-lock', '', 'primary')}</div>`;
+    return `${homeShortcutsPanel()}<div class="panel"><h2>Aparência</h2><div class="theme-picker row"><button type="button" class="${theme === 'auto' ? 'primary' : ''}" data-action="set-theme" data-id="auto">Automático</button><button type="button" class="${theme === 'dark' ? 'primary' : ''}" data-action="set-theme" data-id="dark">Escuro</button><button type="button" class="${theme === 'light' ? 'primary' : ''}" data-action="set-theme" data-id="light">Claro</button></div></div><div class="panel"><h2>Catálogo de compostos</h2><input id="catalogFilter" type="search" placeholder="Filtrar catálogo" value="${esc(catalogFilter)}" data-filter="catalog"><div class="catalog-list">${names.length ? names.map((name) => `<div class="row between catalog-row"><span>${esc(name)}</span><span class="row catalog-actions"><button type="button" class="icon-btn" data-action="rename-compound" data-id="${esc(name)}" aria-label="Renomear ${esc(name)}" title="Renomear"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="icon-btn danger" data-action="remove-compound-name" data-id="${esc(name)}" aria-label="Remover ${esc(name)}" title="Remover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>`).join('') : emptyState('As sugestões aparecem conforme você registra.')}</div></div><div class="panel"><h2>Proteção local</h2>${localStorage.getItem('peptide-manager-lock-v1') ? button('Alterar código local', 'set-lock') + button('Remover código local', 'remove-lock') : button('Criar código local', 'set-lock', '', 'primary')}</div>`;
   }
   return '';
 }
@@ -620,7 +680,7 @@ export function todayBlock() {
             <div class="today-app-compounds">${substances}</div>
             ${cycle ? `<p class="muted">${esc(cycle)}${a.notes ? ' • ' + esc(a.notes) : ''}</p>` : a.notes ? `<p class="muted">${esc(a.notes)}</p>` : ''}
           </div>
-          <div class="today-app-actions">${button('Editar', 'edit-app', a.id)}${button('Duplicar', 'copy-app', a.id)}</div>
+          ${recordActions(a.id)}
         </div>`;
       })
       .join('');
@@ -635,20 +695,28 @@ export function todayBlock() {
   const primaryBtn = activeCycles.length
     ? button('Registrar aplicação', 'new-app', '', 'primary')
     : button('Criar ciclo', 'new-cycle', '', 'primary');
-  const repeatBtn = lastApp ? button('Repetir último registro', 'quick-register') : '';
+  const shortcuts = {
+    register: primaryBtn,
+    repeat: lastApp ? button(homeShortcutChoices.repeat, 'quick-register') : '',
+    cycles: button(homeShortcutChoices.cycles, 'set-tab', 'ciclos'),
+    applications: button(homeShortcutChoices.applications, 'set-tab', 'aplicacoes'),
+    reports: button(homeShortcutChoices.reports, 'set-tab', 'relatorios'),
+  };
+  const selected = homeShortcuts().filter((key) => shortcuts[key]);
+  if (selected.length < 2) {
+    selected.push(selected.includes('cycles') ? 'applications' : 'cycles');
+  }
 
   return `<div class="panel today-panel">
     <div class="row between">
       <h2>Hoje</h2>
       <span class="muted">${todayFormatted}</span>
     </div>
+    <div class="row actions">
+      ${selected.map((key) => shortcuts[key]).join('')}
+    </div>
     ${appsStatus}
     ${lastAppHTML}
-    <div class="row actions">
-      ${primaryBtn}
-      ${repeatBtn}
-    </div>
-
   </div>`;
 }
 

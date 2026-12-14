@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2.41.14
+
+- A visão semanal no celular destaca o horário e o primeiro composto do dia, com a contagem de aplicações adicionais.
+- Reúne Editar, Duplicar e Excluir no menu de três pontos de cada aplicação.
+- Permite escolher os dois atalhos do Início em Ajustes.
+
 ## 2.41.13
 
 - Um clique seleciona o dia do calendário sem rolar a página. Dois cliques ou dois toques abrem as aplicações do dia em um pop-up.

@@ -19,6 +19,10 @@ const stored = (page) =>
 const modal = (page) => page.locator('dialog#appFormDialog');
 const openNew = (page) => page.getByRole('button', { name: 'Nova aplicação' }).click();
 const row = (page) => page.locator('#applicationList .item').filter({ hasText: 'Nota original' });
+const appAction = async (scope, name) => {
+  await scope.getByLabel('Ações da aplicação').click();
+  await scope.getByRole('button', { name, exact: true }).click();
+};
 const submit = (page) => modal(page).locator('button[type=submit]').click();
 async function seed(page, records = [], cycleOverrides = {}) {
   await page.addInitScript(
@@ -90,7 +94,7 @@ test('histórico vazio: Registrar a primeira aplicação abre o popup', async ({
 test('Editar preenche todos os campos e persiste alteração no mesmo ID', async ({ page }) => {
   await seed(page, [original]);
   await page.goto('/?tab=aplicacoes');
-  await row(page).getByRole('button', { name: 'Editar' }).click();
+  await appAction(row(page), 'Editar');
   for (const [selector, value] of Object.entries({
     '#appDate': date,
     '#appTime': '18:30',
@@ -115,7 +119,7 @@ test('Voltar durante edição não cria uma segunda aplicação', async ({ page 
   await seed(page, [original]);
   await page.goto('/');
   await page.getByRole('button', { name: 'APLICAÇÕES', exact: true }).click();
-  await row(page).getByRole('button', { name: 'Editar' }).click();
+  await appAction(row(page), 'Editar');
   await modal(page).locator('#appNotes').fill('Edição com Voltar');
   await page.goBack();
   await expect(page.locator('#app')).toHaveAttribute('data-tab', 'inicio');
@@ -134,7 +138,11 @@ for (const action of ['Duplicar', 'Repetir último registro']) {
     await seed(page, [earlier, original]);
     await page.goto(action === 'Duplicar' ? '/?tab=aplicacoes' : '/');
     const old = await stored(page);
-    await (action === 'Duplicar' ? row(page) : page).getByRole('button', { name: action }).click();
+    if (action === 'Duplicar') {
+      await appAction(row(page), action);
+    } else {
+      await page.getByRole('button', { name: action }).click();
+    }
     const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
     for (const [selector, value] of Object.entries({
       '#appDate': today,
@@ -257,11 +265,11 @@ test('edita e duplica pelo calendário, voltando para hoje ao recarregar', async
   await page.getByRole('button', { name: 'Mês', exact: true }).click();
   await page.locator(`.calendar-day[data-id="${date}"]`).dblclick();
   const list = page.locator('.calendar-list');
-  await list.getByRole('button', { name: 'Editar' }).click();
+  await appAction(list.locator('.item').first(), 'Editar');
   await modal(page).locator('#appNotes').fill('Editado pelo calendário');
   await submit(page);
   await expect(list).toContainText('Editado pelo calendário');
-  await list.getByRole('button', { name: 'Duplicar' }).click();
+  await appAction(list.locator('.item').first(), 'Duplicar');
   await expect(modal(page).locator('#compoundName0')).toHaveValue('Composto A');
   await modal(page).locator('#appCycle').selectOption('c1d2');
   await modal(page).locator('[name=date]').fill(date);
@@ -279,7 +287,7 @@ test('edita e duplica pelo calendário, voltando para hoje ao recarregar', async
 test('desfaz a exclusão e restaura o ID original após recarregar', async ({ page }) => {
   await seed(page, [original]);
   await page.goto('/?tab=aplicacoes');
-  await row(page).getByRole('button', { name: 'Excluir' }).click();
+  await appAction(row(page), 'Excluir');
   await page.locator('#confirmYes').click();
   expect(await stored(page)).toHaveLength(0);
   await page.getByRole('button', { name: 'Desfazer' }).click();
@@ -315,7 +323,7 @@ test('abre o histórico do ciclo, exporta somente a lista filtrada e mantém pre
   expect(content).toContain('Nota original');
   expect(content).not.toContain('Fora do ciclo');
   const history = page.locator('.history-panel');
-  await history.locator('summary').click();
+  await history.locator(':scope > summary').click();
   await expect(history).not.toHaveAttribute('open');
   await page.reload();
   await expect(history).not.toHaveAttribute('open');
@@ -491,4 +499,18 @@ test('atalhos dos relatórios atualizam período e mantêm o foco', async ({ pag
   await expect(recent).toBeFocused();
   await expect(page.locator('#reportFrom')).toHaveValue('2026-10-24');
   await expect(page.locator('.report-tables')).not.toContainText('Fora do período');
+});
+
+test('menu do registro abre pelo teclado e fecha com Escape', async ({ page }) => {
+  await seed(page, [original]);
+  await page.goto('/?tab=aplicacoes');
+  const record = row(page);
+  const menu = record.getByLabel('Ações da aplicação');
+  const edit = record.getByRole('button', { name: 'Editar' });
+  await expect(edit).toBeHidden();
+  await menu.press('Enter');
+  await expect(edit).toBeVisible();
+  await edit.press('Escape');
+  await expect(edit).toBeHidden();
+  await expect(menu).toBeFocused();
 });

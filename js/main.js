@@ -79,6 +79,7 @@ import {
   promptDialog,
   render,
   setTab,
+  saveHomeShortcuts,
   setTheme,
   showSyncDetails,
   showToast,
@@ -88,6 +89,12 @@ import {
 import { $, lastCompoundEntry } from './util.js';
 
 export async function handleAction(e) {
+  const recordMenu = e.target?.closest?.('.record-actions');
+  for (const menu of document.querySelectorAll?.('.record-actions[open]') || []) {
+    if (menu !== recordMenu) {
+      menu.open = false;
+    }
+  }
   const summary = e.target?.closest?.('details[data-details-key] > summary');
   if (summary && !e.defaultPrevented) {
     const details = summary.parentElement;
@@ -99,6 +106,10 @@ export async function handleAction(e) {
       : null;
   if (!btn) {
     return;
+  }
+  if (recordMenu) {
+    recordMenu.querySelector('summary')?.focus();
+    recordMenu.open = false;
   }
   const action = btn.getAttribute('data-action');
   const id = btn.getAttribute('data-id');
@@ -380,6 +391,14 @@ if (typeof window !== 'undefined' && window.matchMedia) {
   });
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('keydown', (event) => {
+    const menu = event.target?.closest?.('.record-actions[open]');
+    if (event.key === 'Escape' && menu) {
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
   document.addEventListener('click', handleAction);
 } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('click', handleAction);
@@ -517,6 +536,8 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     e.preventDefault();
     if (form.dataset.form === 'app') {
       submitApp(e);
+    } else if (form.dataset.form === 'home-shortcuts') {
+      saveHomeShortcuts(form);
     } else if (form.dataset.form === 'cycle') {
       submitCycle(e);
     }
