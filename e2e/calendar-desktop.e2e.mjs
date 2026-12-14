@@ -87,7 +87,7 @@ for (const theme of ['light', 'dark']) {
     }
     await page.getByRole('button', { name: 'Mês', exact: true }).click();
     await expect(day.locator('.calendar-entry')).toHaveCount(3);
-    await expect(day.locator('.calendar-entry-more')).toHaveText('+1 registro');
+    await expect(day.locator('.calendar-entry-more')).toHaveText('+1 aplicação');
     if (process.env.CALENDAR_PREVIEW_DIR) {
       await page.locator('.calendar-panel').screenshot({
         path: join(process.env.CALENDAR_PREVIEW_DIR, `calendario-desktop-mes-${theme}.png`),
@@ -95,6 +95,7 @@ for (const theme of ['light', 'dark']) {
       });
     }
     await day.click();
+    await expect(page.locator('#calendarDayTitle')).toBeFocused();
     await expect(page.locator('.calendar-list .item')).toHaveCount(4);
     await expect(page.locator('.calendar-list')).toContainText('Composto D');
     await page.locator('.calendar-day[data-id="2026-12-09"]').click();

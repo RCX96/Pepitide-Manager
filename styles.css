@@ -2036,3 +2036,31 @@ footer {
     font-size: 9pt;
   }
 }
+
+.history-day + .history-day,
+.cycle-status-group + .cycle-status-group {
+  margin-block-start: 1rem;
+}
+
+.history-day h3,
+.cycle-status-group > h3 {
+  margin-block: 0.75rem 0.5rem;
+}
+
+.history-compounds {
+  font-weight: 600;
+}
+
+.history-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.record-save-status {
+  margin-block: 0.35rem 0.8rem;
+  font-size: 0.875rem;
+}

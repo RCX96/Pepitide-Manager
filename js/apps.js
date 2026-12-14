@@ -19,6 +19,8 @@ import {
   emptyState,
   promptDialog,
   render,
+  recordSaveStatusHTML,
+  showRecordSaved,
   setFieldError,
   showToast,
 } from './ui.js';
@@ -190,21 +192,59 @@ export function resetApp() {
 }
 
 export function applicationListHTML() {
-  const visible = filteredApplications()
-    .slice()
-    .sort((x, y) => y.date.localeCompare(x.date));
+  const visible = filteredApplications().sort(
+    (a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''),
+  );
+  const { cycle, compound, from, to } = applicationHistoryFilters;
+  const filters = [
+    applicationFilter.trim() && ['Busca', applicationFilter.trim()],
+    cycle && ['Ciclo', db.cycles.find((item) => item.id === cycle)?.name || 'Ciclo indisponível'],
+    compound && ['Composto', compound],
+    from && ['De', dateFmt(from)],
+    to && ['Até', dateFmt(to)],
+  ].filter(Boolean);
+  const summary = filters.length
+    ? '<ul class="history-filter-tags" aria-label="Filtros ativos">' +
+      filters
+        .map(([label, value]) => '<li class="pill">' + label + ': ' + esc(value) + '</li>')
+        .join('') +
+      '</ul>'
+    : '';
   if (!visible.length) {
-    if (applicationFilter.trim() || Object.values(applicationHistoryFilters).some(Boolean)) {
-      return emptyState('Nenhuma aplicação corresponde aos filtros.');
-    }
-    return emptyState('Nenhuma aplicação registrada.', 'Registrar a primeira aplicação', 'new-app');
+    return (
+      summary +
+      (filters.length
+        ? emptyState('Nenhuma aplicação corresponde aos filtros.')
+        : emptyState('Nenhuma aplicação registrada.', 'Registrar a primeira aplicação', 'new-app'))
+    );
   }
-  return visible
-    .map(
-      (x) =>
-        `<div class="item ${x.id === editing ? 'is-editing' : ''}"><div class="row between"><b>${dateFmt(x.date)} ${esc(x.time || '')}</b></div><p>${x.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === x.cycleId)?.name || 'Sem ciclo')} ${x.notes ? '• ' + esc(x.notes) : ''}</p><div class="row">${button('Duplicar', 'copy-app', x.id)}${button('Editar', 'edit-app', x.id)}${button('Excluir', 'delete-app', x.id, 'danger')}</div></div>`,
-    )
-    .join('');
+  const days = new Map();
+  for (const item of visible) {
+    if (!days.has(item.date)) {
+      days.set(item.date, []);
+    }
+    days.get(item.date).push(item);
+  }
+  return (
+    summary +
+    [...days]
+      .map(
+        ([date, records]) =>
+          '<section class="history-day"><h3><time datetime="' +
+          esc(date) +
+          '">' +
+          dateFmt(date) +
+          '</time></h3>' +
+          records
+            .map(
+              (x) =>
+                `<div class="item ${x.id === editing ? 'is-editing' : ''}"><div class="row between"><b>${esc(x.time || 'Sem horário')}</b></div><p class="history-compounds">${x.compounds.map((c) => `${esc(c.name)} (${esc(c.dose)} ${esc(c.unit)})`).join(' + ')}</p><p class="muted">${esc(db.cycles.find((c) => c.id === x.cycleId)?.name || 'Sem ciclo')} ${x.notes ? '• ' + esc(x.notes) : ''}</p><div class="row">${button('Duplicar', 'copy-app', x.id)}${button('Editar', 'edit-app', x.id)}${button('Excluir', 'delete-app', x.id, 'danger')}</div></div>`,
+            )
+            .join('') +
+          '</section>',
+      )
+      .join('')
+  );
 }
 
 function templateChips() {
@@ -311,7 +351,7 @@ export function appFormHTML() {
 }
 
 export function applications() {
-  return `<h1>Aplicações</h1><button type="button" class="primary new-app-button" data-action="new-app">+ Nova aplicação</button><details class="panel history-panel" data-details-key="application-history" open><summary>Histórico de aplicações</summary><div id="applicationList">${applicationListHTML()}</div></details>`;
+  return `<h1>Aplicações</h1><button type="button" class="primary new-app-button" data-action="new-app">+ Nova aplicação</button>${recordSaveStatusHTML()}<details class="panel history-panel" data-details-key="application-history" open><summary>Histórico de aplicações</summary><div id="applicationList">${applicationListHTML()}</div></details>`;
 }
 
 export function showAppDialog() {
@@ -420,4 +460,5 @@ export function submitApp(e) {
   updateCompounds([{ name: '', dose: '', unit: 'mg' }]);
   form.closest('dialog')?.close();
   render();
+  showRecordSaved();
 }
