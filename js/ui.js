@@ -337,6 +337,28 @@ export function syncHeader() {
   }
 }
 
+export function recordSaveStatusHTML() {
+  let label = 'Dados neste aparelho';
+  if (supabaseUser && hasPendingPush()) {
+    label = 'Aguardando sincronização';
+  } else if (
+    supabaseUser &&
+    supabaseLastSync &&
+    !/erro|offline|sincronizando|carregando/i.test(supabaseSyncStatus || '')
+  ) {
+    label = 'Sincronizado';
+  }
+  return '<p class="record-save-status muted">' + label + '</p>';
+}
+
+export function showRecordSaved() {
+  showToast(
+    supabaseUser && hasPendingPush()
+      ? 'Salvo neste aparelho. Aguardando sincronização.'
+      : 'Salvo neste aparelho.',
+  );
+}
+
 function syncDetailsHTML() {
   return `<p>Última sincronização: ${esc(supabaseLastSync || 'Ainda não realizada')}</p>
     <p role="status">${hasPendingPush() ? '1 envio pendente' : 'Nenhum envio pendente'}${supabaseSyncStatus ? ' • ' + esc(supabaseSyncStatus) : ''}</p>

@@ -7,6 +7,8 @@ import {
   render,
   setFieldError,
   showToast,
+  recordSaveStatusHTML,
+  showRecordSaved,
 } from './ui.js';
 import { dateFmt, dayCount, elapsedCycle, esc, save, today, uid } from './util.js';
 
@@ -187,16 +189,28 @@ export function cycles() {
   const validCycles = db.cycles.filter(
     (x) => x && typeof x.id === 'string' && CYCLE_ID_RE.test(x.id),
   );
-  const ongoing = validCycles.filter((x) => x.status !== 'finished');
+  const active = validCycles.filter((x) => x.status === 'active');
+  const paused = validCycles.filter((x) => x.status === 'paused');
   const finished = validCycles.filter((x) => x.status === 'finished');
 
   let listHTML = '';
   if (!validCycles.length) {
     listHTML = emptyState('Nenhum ciclo salvo.');
   } else {
-    listHTML = ongoing.length
-      ? `<div class="cycle-card-grid">${ongoing.map((cycle) => renderCycleCard(cycle)).join('')}</div>`
-      : '';
+    listHTML = [
+      ['Em andamento', active],
+      ['Pausados', paused],
+    ]
+      .filter(([, group]) => group.length)
+      .map(
+        ([label, group]) =>
+          '<section class="cycle-status-group"><h3>' +
+          label +
+          '</h3><div class="cycle-card-grid">' +
+          group.map((cycle) => renderCycleCard(cycle)).join('') +
+          '</div></section>',
+      )
+      .join('');
     if (finished.length) {
       listHTML += `<details class="finished-cycles" data-details-key="finished-cycles">
         <summary>Ciclos finalizados (${finished.length})</summary>
@@ -207,6 +221,7 @@ export function cycles() {
 
   return `<h1>Ciclos salvos</h1>
   ${button('+ Novo ciclo', 'new-cycle', '', 'primary new-cycle-button', ' aria-haspopup="dialog"')}
+  ${recordSaveStatusHTML()}
   <div class="panel">
     <h2>Meus ciclos</h2>
     ${listHTML}
@@ -414,6 +429,7 @@ export function submitCycle(e) {
   }
   form.closest('dialog')?.close();
   render();
+  showRecordSaved();
   const focusSelector = editId
     ? `.cycle-card[data-cycle-id="${editId}"] [data-action="edit-cycle"]`
     : '.new-cycle-button';

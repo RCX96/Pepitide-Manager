@@ -224,6 +224,7 @@ test('histórico combina filtros com busca e limpa todos os campos', async ({ pa
   await page.goto('/?tab=aplicacoes');
   const list = page.locator('#applicationList');
   await expect(list.locator('.item')).toHaveCount(4);
+  await expect(list.locator('.history-day')).toHaveCount(2);
   await page.getByLabel('Ciclo', { exact: true }).selectOption('c1d2');
   await expect(list.locator('.item')).toHaveCount(3);
   await page.getByLabel('Composto', { exact: true }).selectOption({ label: 'Composto B' });
@@ -232,11 +233,15 @@ test('histórico combina filtros com busca e limpa todos os campos', async ({ pa
   await page.getByLabel('Até', { exact: true }).fill(date);
   await expect(list.locator('.item')).toHaveCount(1);
   await expect(list).toContainText('Nota original');
+  await expect(list.getByRole('list', { name: 'Filtros ativos' })).toContainText(
+    'Composto: composto b',
+  );
   await page.getByRole('searchbox').fill('sem correspondência');
   await expect(list).toContainText('Nenhuma aplicação corresponde aos filtros.');
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(list.locator('.item')).toHaveCount(4);
   await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(list.getByRole('list', { name: 'Filtros ativos' })).toHaveCount(0);
   for (const field of ['Ciclo', 'Composto', 'De', 'Até']) {
     await expect(page.getByLabel(field, { exact: true })).toHaveValue('');
   }

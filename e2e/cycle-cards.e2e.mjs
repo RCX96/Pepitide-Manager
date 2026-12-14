@@ -106,6 +106,10 @@ for (const config of [
     await card(page, 'c1d2').getByRole('button', { name: 'Ver ciclo', exact: true }).click();
     await verifySummary(page);
     const active = card(page, 'c1d2');
+    await expect(active.locator('xpath=../..')).toContainText('Em andamento');
+    await expect(
+      card(page, 'c2d3').locator('xpath=../..').getByRole('heading', { name: 'Pausados' }),
+    ).toBeVisible();
     await expect(active.locator('[data-fact="application-date"] dd')).toHaveText('04/12/2026');
     await expect(
       active.locator('[data-fact="first-application"], [data-fact="last-application"]'),
@@ -120,7 +124,8 @@ for (const config of [
     await expect(active.getByRole('button', { name: 'Excluir' })).toBeVisible();
     if (process.env.CYCLE_PREVIEW_DIR && config.width !== 320) {
       await page
-        .locator('.cycle-card-grid')
+        .locator('.cycle-status-group')
+        .first()
         .screenshot({
           path: join(
             process.env.CYCLE_PREVIEW_DIR,
