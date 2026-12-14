@@ -149,11 +149,16 @@ export function compoundFields() {
 export function addCompound() {
   compounds.push({ name: '', dose: '', unit: 'mg' });
   $('compoundList').innerHTML = compoundFields();
+  saveFormDraft($('appForm'));
+  $('compoundList').querySelector('.item:last-child input')?.focus();
 }
 
 export function removeCompound(i) {
   compounds.splice(i, 1);
   $('compoundList').innerHTML = compoundFields();
+  saveFormDraft($('appForm'));
+  const fields = $('compoundList').querySelectorAll('[data-compound="name"]');
+  fields[Math.min(i, fields.length - 1)]?.focus();
 }
 
 export function editApp(id) {
@@ -322,6 +327,7 @@ export function useApplicationTemplate(id) {
   $('appNotes').value = template.notes || '';
   updateCompounds(template.compounds.map((compound) => ({ ...compound })));
   $('compoundList').innerHTML = compoundFields();
+  saveFormDraft($('appForm'));
 }
 
 export function openDatedApplication(date, planId = null, templateId = '') {
@@ -339,7 +345,7 @@ export function openDatedApplication(date, planId = null, templateId = '') {
 export function appFormHTML() {
   const a = editing ? db.applications.find((x) => x.id === editing) : appDraft;
   const mode = editing ? 'Editar' : a && a._isCopy === true ? 'Nova (cópia)' : 'Nova';
-  return `<div class="panel app-form-panel"><h2 id="appFormTitle">${mode} aplicação</h2><form id="appForm" data-form="app"><section class="template-panel" aria-labelledby="templatePanelTitle"><div class="row between"><h3 id="templatePanelTitle">Modelos de preenchimento</h3>${button('Salvar como modelo', 'save-app-template')}</div><div id="templatePanel">${templateChips()}</div></section><div class="two"><div><label for="appDate">Data</label><input id="appDate" name="date" type="date" required value="${esc(a?.date || today())}"></div><div><label for="appTime">Horário (opcional)</label><input id="appTime" name="time" type="time" value="${esc(a?.time || '')}"></div></div><label for="appCycle">Ciclo obrigatório</label><select id="appCycle" name="cycleId" required><option value="">Selecione um ciclo</option>${db.cycles
+  return `<div class="panel app-form-panel"><h2 id="appFormTitle">${mode} aplicação</h2><form id="appForm" data-form="app"><section class="template-panel" aria-labelledby="templatePanelTitle"><div class="row between"><h3 id="templatePanelTitle">Modelos de preenchimento</h3>${button('Salvar como modelo', 'save-app-template')}</div><div id="templatePanel">${templateChips()}</div></section><div class="two"><div><label for="appDate">Data</label><input id="appDate" name="date" type="date" required value="${esc(a?.date ?? today())}"></div><div><label for="appTime">Horário (opcional)</label><input id="appTime" name="time" type="time" value="${esc(a?.time || '')}"></div></div><label for="appCycle">Ciclo obrigatório</label><select id="appCycle" name="cycleId" required><option value="">Selecione um ciclo</option>${db.cycles
     .filter((c) => CYCLE_ID_RE.test(c.id))
     .map(
       (c) =>
@@ -347,19 +353,89 @@ export function appFormHTML() {
     )
     .join(
       '',
-    )}</select>${compoundNameList()}<div id="compoundList">${compoundFields()}</div>${button('+ Adicionar composto', 'add-compound')}<label for="appNotes">Observações</label><textarea id="appNotes" name="notes" placeholder="Observações opcionais">${esc(a?.notes || '')}</textarea><p data-save-error role="alert" hidden></p><div class="row actions"><button class="primary" type="submit">${a ? 'Salvar alterações' : 'Salvar aplicação'}</button>${a ? button('Cancelar', 'cancel-app') : ''}</div></form></div>`;
+    )}</select>${compoundNameList()}<div id="compoundList">${compoundFields()}</div>${button('+ Adicionar composto', 'add-compound')}<label for="appNotes">Observações</label><textarea id="appNotes" name="notes" placeholder="Observações opcionais">${esc(a?.notes || '')}</textarea><p data-save-error role="alert" hidden></p><div class="row actions"><button class="primary" type="submit">${editing ? 'Salvar alterações' : 'Salvar aplicação'}</button>${a ? button('Cancelar', 'cancel-app') : ''}</div></form></div>`;
 }
 
 export function applications() {
   return `<h1>Aplicações</h1><button type="button" class="primary new-app-button" data-action="new-app">+ Nova aplicação</button>${recordSaveStatusHTML()}<details class="panel history-panel" data-details-key="application-history" open><summary>Histórico de aplicações</summary><div id="applicationList">${applicationListHTML()}</div></details>`;
 }
 
+const formDraftKey = 'peptide-manager-application-draft';
+let ownsFormDraft = false;
+
+function storedFormDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(formDraftKey));
+    return draft && Array.isArray(draft.compounds) && draft.compounds.length ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+function discardFormDraft() {
+  try {
+    localStorage.removeItem(formDraftKey);
+  } catch {
+    // The form can still work when draft storage is unavailable.
+  }
+}
+
+function saveFormDraft(form) {
+  if (editing || !form) {
+    return;
+  }
+  const fields = new FormData(form);
+  const draft = {
+    ...appDraft,
+    date: fields.get('date'),
+    time: fields.get('time'),
+    cycleId: fields.get('cycleId'),
+    notes: fields.get('notes'),
+    compounds: Array.from(form.querySelectorAll('#compoundList .item'), (item) => ({
+      name: item.querySelector('[data-compound="name"]').value,
+      dose: item.querySelector('[data-compound="dose"]').value,
+      unit: item.querySelector('[data-compound="unit"]').value,
+    })),
+  };
+  try {
+    localStorage.setItem(formDraftKey, JSON.stringify(draft));
+    ownsFormDraft = true;
+    form.closest('dialog')?.querySelector('.application-draft-actions')?.remove();
+  } catch {
+    // The form can still work when draft storage is unavailable.
+  }
+}
+
 export function showAppDialog() {
+  ownsFormDraft = false;
   const dlg = document.createElement('dialog');
   dlg.id = 'appFormDialog';
   dlg.className = 'app-form-dialog';
   dlg.setAttribute('aria-labelledby', 'appFormTitle');
   dlg.innerHTML = `<button type="button" class="dialog-close" data-close aria-label="Fechar">×</button>${appFormHTML()}`;
+  const saved = editing ? null : storedFormDraft();
+  if (saved) {
+    const actions = document.createElement('div');
+    actions.className = 'row application-draft-actions';
+    actions.innerHTML =
+      '<span>Rascunho neste aparelho</span><button type="button" data-resume>Continuar rascunho</button><button type="button" data-discard>Descartar rascunho</button>';
+    actions.querySelector('[data-resume]').addEventListener('click', () => {
+      updateAppDraft(saved);
+      updateCompounds(saved.compounds.map((compound) => ({ ...compound })));
+      dlg.querySelector('.app-form-panel').outerHTML = appFormHTML();
+      ownsFormDraft = true;
+      dlg.querySelector('#appDate').focus();
+    });
+    actions.querySelector('[data-discard]').addEventListener('click', () => {
+      discardFormDraft();
+      actions.remove();
+      dlg.querySelector('#appDate').focus();
+    });
+    dlg.querySelector('#appForm').before(actions);
+  }
+  const persistDraft = () => saveFormDraft(dlg.querySelector('#appForm'));
+  dlg.addEventListener('input', persistDraft);
+  dlg.addEventListener('change', persistDraft);
   document.body.appendChild(dlg);
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg || e.target.closest('[data-close]')) {
@@ -454,6 +530,9 @@ export function submitApp(e) {
       'Não foi possível salvar a aplicação. Seus dados continuam no formulário.';
     saveError.hidden = false;
     return;
+  }
+  if (ownsFormDraft && !editing) {
+    discardFormDraft();
   }
   updateEditing(null);
   updateAppDraft(null);

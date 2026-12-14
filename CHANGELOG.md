@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2.41.12
+
+- Preserva rascunhos locais de novas aplicações e permite retomá-los ou descartá-los.
+- Adiciona atalhos de datas aos relatórios e usa os filtros aplicados nos CSVs.
+- Melhora a área de toque para fechar o formulário e o foco ao adicionar ou remover compostos.
+- Cobre reconexão de dois aparelhos e restauração criptografada nos testes.
+
 ## 2.41.11
 
 - Permite recuperar a senha da nuvem na tela de login e definir uma nova senha ao voltar do link de recuperação.

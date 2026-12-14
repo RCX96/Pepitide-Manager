@@ -992,3 +992,59 @@ test('edição local durante envio não é substituída nem perde marca pendente
   assert.equal(testApp.hasPendingPush(), true);
   assert.equal(testApp.db.personalEntries[0].notes, 'Editada durante envio');
 });
+
+test('dois aparelhos recuperam alterações offline sem restaurar registro excluído', async () => {
+  const original = note('original', 'Registro antigo');
+  const deleted = {
+    type: 'personalEntries',
+    id: original.id,
+    deletedAt: '2026-11-22T17:00:00.000Z',
+  };
+  const base = { ...app.blank(), personalEntries: [original] };
+  const localA = {
+    ...base,
+    personalEntries: [note('a', 'Incluído no aparelho A')],
+    deleted: [deleted],
+  };
+  const localB = { ...base, personalEntries: [original, note('b', 'Incluído no aparelho B')] };
+  const a = await loadApp(localA);
+  const b = await loadApp(localB);
+  const cloud = mockCloud({ user_id: 'fake', data: base, updated_at: '2026-11-22T16:00:00.000Z' });
+  let online = false;
+  const clientA = {
+    from(table) {
+      if (!online) {
+        throw Error('Sem conexão (simulada)');
+      }
+      return cloud.from(table);
+    },
+  };
+
+  for (const [device, client] of [
+    [a, clientA],
+    [b, cloud],
+  ]) {
+    device.updateSupabaseClient(client);
+    device.updateSupabaseUser({ id: 'fake' });
+    device.markPendingPush();
+  }
+
+  assert.equal(await a.pushToCloud(), false);
+  assert.ok(a.hasPendingPush());
+  assert.deepEqual(a._getStored(), JSON.parse(JSON.stringify(localA)));
+
+  online = true;
+  const attempts = await Promise.all([a.pushToCloud(), b.pushToCloud()]);
+  assert.equal(attempts.filter(Boolean).length, 1);
+  const pending = attempts[0] ? b : a;
+  assert.ok(pending.hasPendingPush());
+
+  await pending.syncWithCloud();
+  await (attempts[0] ? a : b).syncWithCloud();
+  for (const db of [a._getStored(), b._getStored(), cloud.remote.data]) {
+    assert.deepEqual(Array.from(db.personalEntries, ({ id }) => id).sort(), ['a', 'b']);
+    assert.ok(db.deleted.some(({ id }) => id === original.id));
+  }
+  assert.equal(a.hasPendingPush(), false);
+  assert.equal(b.hasPendingPush(), false);
+});

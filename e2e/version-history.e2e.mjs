@@ -79,3 +79,49 @@ test('servidor de homologação não expõe arquivos internos do repositório', 
     expect((await request.get(route)).status(), route).toBe(404);
   }
 });
+
+test('restaura backup criptografado em outro perfil e rejeita senha incorreta', async ({
+  page,
+  browser,
+}) => {
+  const fictionalCycle = 'Ciclo fictício para recuperar';
+  const backupPassword = 'senha-ficticia-de-backup';
+  await page.goto('/');
+  await createCycle(page, fictionalCycle);
+  await page.getByRole('button', { name: 'AJUSTES', exact: true }).click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar criptografado' }).click();
+  await page.locator('#promptInput').fill(backupPassword);
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  const download = await downloaded;
+  const file = await download.path();
+  const raw = await readFile(file, 'utf8');
+  expect(JSON.parse(raw)).toMatchObject({ encrypted: true, algorithm: 'AES-256-GCM' });
+  expect(raw).not.toContain(fictionalCycle);
+
+  const other = await browser.newContext();
+  try {
+    const restored = await other.newPage();
+    await restored.goto(new URL('/?tab=configuracoes', page.url()).href);
+    await restored.locator('#restoreFile').setInputFiles(file);
+    await restored.getByRole('button', { name: 'Importar criptografado' }).click();
+    await restored.locator('#promptInput').fill('senha-incorreta');
+    await restored.getByRole('button', { name: 'OK', exact: true }).click();
+    await expect(
+      restored.getByText('Não foi possível abrir o backup criptografado.', { exact: false }),
+    ).toBeVisible();
+    expect(await restored.evaluate((key) => localStorage.getItem(key), key)).not.toContain(
+      fictionalCycle,
+    );
+    await restored.getByRole('button', { name: 'Importar criptografado' }).click();
+    await restored.locator('#promptInput').fill(backupPassword);
+    await restored.getByRole('button', { name: 'OK', exact: true }).click();
+    await restored.getByRole('button', { name: 'Sim, excluir' }).click();
+    await expect(restored.getByText('Backup criptografado restaurado.')).toBeVisible();
+    await restored.reload();
+    await restored.getByRole('button', { name: 'CICLOS', exact: true }).click();
+    await expect(restored.getByRole('heading', { name: fictionalCycle })).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});

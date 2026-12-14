@@ -42,6 +42,23 @@ export function reportSet() {
   render();
 }
 
+export function setReportPeriod(period) {
+  const end = today();
+  const start = new Date(end + 'T12:00:00');
+  if (period === 'month') {
+    start.setDate(1);
+  } else if (period === 'last-30') {
+    start.setDate(start.getDate() - 29);
+  } else {
+    return;
+  }
+  updateReportFrom(start.toLocaleDateString('en-CA'));
+  updateReportTo(end);
+  updateReportCycle($('reportCycle').value);
+  render();
+  document.querySelector(`[data-action="report-period"][data-id="${period}"]`)?.focus();
+}
+
 export function reportTable(headers, rows) {
   return rows.length
     ? `<div class="report-table-wrap"><table class="report-table"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td data-label="${esc(headers[i])}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
@@ -58,14 +75,14 @@ export function reportAppRows(apps) {
   ]);
 }
 
-export function reportCycleRows(cycles) {
+export function reportCycleRows(cycles, apps) {
   return cycles.map((c) => [
     c.name,
     dateFmt(c.start),
     c.end ? dateFmt(c.end) : '—',
     { active: 'Em andamento', paused: 'Pausado', finished: 'Finalizado' }[c.status] || c.status,
     String(elapsedCycle(c)),
-    String(db.applications.filter((a) => a.cycleId === c.id).length),
+    String(apps.filter((a) => a.cycleId === c.id).length),
   ]);
 }
 
@@ -200,6 +217,10 @@ export function reportsLegacy() {
   </div>
   <div class="panel report-filters">
     <h2>Filtros e exportação</h2>
+    <div class="row report-periods" role="group" aria-label="Atalhos de período">
+      <button type="button" data-action="report-period" data-id="month">Este mês</button>
+      <button type="button" data-action="report-period" data-id="last-30">Últimos 30 dias</button>
+    </div>
     <div class="two">
       <div><label for="reportFrom">De</label><input id="reportFrom" type="date" value="${esc(reportFrom)}"></div>
       <div><label for="reportTo">Até</label><input id="reportTo" type="date" value="${esc(reportTo)}"></div>
@@ -210,6 +231,7 @@ export function reportsLegacy() {
       <button type="button" class="primary" data-action="report-set">Aplicar filtros</button>
       <button type="button" data-action="report-clear">Limpar filtros</button>
     </div>
+    <p class="muted">O CSV usa o período e o ciclo dos filtros aplicados.</p>
     <div class="row actions export-actions">
       <button type="button" data-action="report-csv" data-id="applications">CSV aplicações</button>
       <button type="button" data-action="report-csv" data-id="cycles">CSV ciclos</button>
@@ -224,7 +246,7 @@ export function reportsLegacy() {
     </details>
     <details class="panel report-section" data-details-key="report-cycles" open>
       <summary>Ciclos</summary>
-      ${reportTable(['Nome', 'Início', 'Fim', 'Estado', 'Dias ativos', 'Aplicações vinculadas'], reportCycleRows(cycles))}
+      ${reportTable(['Nome', 'Início', 'Fim', 'Estado', 'Dias ativos', 'Aplicações no período'], reportCycleRows(cycles, apps))}
     </details>
   </div>`;
 }
@@ -246,8 +268,8 @@ export function exportReportCSV(kind) {
       rows: reportAppRows(data.apps),
     },
     cycles: {
-      headers: ['Nome', 'Início', 'Fim', 'Estado', 'Dias ativos', 'Aplicações vinculadas'],
-      rows: reportCycleRows(data.cycles),
+      headers: ['Nome', 'Início', 'Fim', 'Estado', 'Dias ativos', 'Aplicações no período'],
+      rows: reportCycleRows(data.cycles, data.apps),
     },
     weights: {
       headers: ['Data', 'Peso', 'Diferença desde a pesagem anterior'],
