@@ -2143,3 +2143,7 @@ footer {
     text-overflow: ellipsis;
   }
 }
+
+.calendar-day.adjacent-month:not(.selected):not(.today) .calendar-day-number {
+  color: var(--muted);
+}
