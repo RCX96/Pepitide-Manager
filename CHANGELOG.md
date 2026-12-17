@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.41.15
+
+- Completa as semanas da visão mensal com datas dos meses vizinhos. Essas datas podem ser selecionadas sem mudar de mês e abrem as aplicações com clique duplo ou toque duplo.
+
 ## 2.41.14
 
 - A visão semanal no celular destaca o horário e o primeiro composto do dia, com a contagem de aplicações adicionais.

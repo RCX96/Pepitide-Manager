@@ -144,14 +144,19 @@ export function calMove(n) {
 }
 
 export function calSetView(v) {
+  if (v === 'month' && calendarView !== 'month') {
+    calendarFocus = calendarSelected.slice(0, 7);
+  }
   calendarView = v;
   writeViewPreference('calendar', { view: calendarView });
   render();
 }
 
-export function calSelect(s) {
+export function calSelect(s, { keepMonth = false } = {}) {
   calendarSelected = s;
-  calendarFocus = s.slice(0, 7);
+  if (!keepMonth) {
+    calendarFocus = s.slice(0, 7);
+  }
   for (const day of document.querySelectorAll?.('.calendar-day[data-id]') || []) {
     const selected = day.dataset.id === s;
     day.classList.toggle('selected', selected);
@@ -166,7 +171,7 @@ export function activateCalendarDay(trigger, detail) {
   if (!strictDate(date)) {
     return;
   }
-  calSelect(date);
+  calSelect(date, { keepMonth: calendarView === 'month' });
   const now = performance.now();
   const repeated = lastCalendarClick?.trigger === trigger && now - lastCalendarClick.at <= 450;
   if (detail === 0 || detail === 2 || repeated) {
@@ -221,9 +226,7 @@ function calendarMobileEntry(records) {
 }
 
 function calendarDayHTML(date, records) {
-  if (!date) {
-    return '<div class="calendar-empty"></div>';
-  }
+  const adjacent = calendarView === 'month' && !date.startsWith(calendarFocus + '-');
   const sorted = records
     .slice()
     .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
@@ -232,7 +235,7 @@ function calendarDayHTML(date, records) {
     return `${time || 'Sem horário'}: ${names}`;
   });
   const ariaLabel = `${dateFmt(date)}: ${records.length} aplicação(ões)${labels.length ? `. ${labels.join('; ')}` : ''}`;
-  return `<button type="button" class="calendar-day ${date === calendarSelected ? 'selected' : ''} ${date === today() ? 'today' : ''}" data-action="cal-select" data-id="${esc(date)}" aria-pressed="${date === calendarSelected}" aria-label="${esc(ariaLabel)}"><span class="calendar-day-number">${Number(date.slice(-2))}</span>${records.length ? `<span class="calendar-count">${records.length} aplicação${records.length === 1 ? '' : 'ões'}</span>${calendarMobileEntry(sorted)}${calendarDesktopEntries(sorted, calendarView)}` : ''}</button>`;
+  return `<button type="button" class="calendar-day ${date === calendarSelected ? 'selected' : ''} ${date === today() ? 'today' : ''}${adjacent ? ' adjacent-month' : ''}" data-action="cal-select" data-id="${esc(date)}" aria-pressed="${date === calendarSelected}" aria-label="${esc(ariaLabel)}"><span class="calendar-day-number">${Number(date.slice(-2))}</span>${records.length ? `<span class="calendar-count">${records.length} aplicação${records.length === 1 ? '' : 'ões'}</span>${calendarMobileEntry(sorted)}${calendarDesktopEntries(sorted, calendarView)}` : ''}</button>`;
 }
 
 export function calendarPage() {
@@ -247,11 +250,9 @@ export function calendarPage() {
   if (calendarView === 'month') {
     const first = (start.getUTCDay() + 6) % 7;
     const length = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
-    for (let i = 0; i < first; i++) {
-      days.push(null);
-    }
-    for (let d = 1; d <= length; d++) {
-      days.push(`${calendarFocus}-${String(d).padStart(2, '0')}`);
+    const total = Math.ceil((first + length) / 7) * 7;
+    for (let i = 0; i < total; i++) {
+      days.push(calISO(new Date(Date.UTC(year, month - 1, 1 - first + i, 12))));
     }
   } else {
     const anchor = calUTC(calendarSelected),

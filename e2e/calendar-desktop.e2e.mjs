@@ -133,3 +133,26 @@ test.describe('calendário por toque', () => {
     await expect(page.locator('.calendar-list .item')).toHaveCount(4);
   });
 });
+
+test('visão mensal preenche as bordas com datas reais sem trocar de mês ao selecionar', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T15:00:00Z'));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mês', exact: true }).click();
+  const grid = page.locator('.calendar-grid');
+  const days = grid.locator('.calendar-day');
+  await expect(days).toHaveCount(35);
+  const previous = days.first();
+  await expect(previous).toHaveAttribute('data-id', '2026-11-30');
+  await expect(previous).toHaveClass(/adjacent-month/);
+  await expect(days.last()).toHaveAttribute('data-id', '2027-01-03');
+  await previous.dblclick();
+  await expect(page.getByRole('dialog', { name: /Aplicações de 30\/11\/2026/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(previous).toBeFocused();
+  await expect(previous).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.calendar-panel h2')).toContainText('dezembro');
+  await page.getByRole('button', { name: 'Próximo período' }).click();
+  await expect(page.locator('.calendar-panel h2')).toContainText('janeiro');
+});
