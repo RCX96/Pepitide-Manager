@@ -2144,6 +2144,10 @@ footer {
   }
 }
 
+.calendar-day.adjacent-month:not(.selected):not(.today) {
+  background-color: rgba(148, 163, 184, 0.15);
+}
+
 .calendar-day.adjacent-month:not(.selected):not(.today) .calendar-day-number {
   color: var(--muted);
 }

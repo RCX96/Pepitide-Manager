@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.41.16
+
+- Diferencia o fundo dos quadradinhos dos meses vizinhos na visão mensal do calendário.
+
 ## 2.41.15
 
 - Completa as semanas da visão mensal com datas dos meses vizinhos. Essas datas podem ser selecionadas sem mudar de mês e abrem as aplicações com clique duplo ou toque duplo.
